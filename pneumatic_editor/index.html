@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pneumatics editor</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="bar">
+  <div class="set"><button id="bNew">New</button><button id="bOpen" title="Ctrl+O">Open…</button><button id="bSave" class="pri" title="Ctrl+S">Save</button><button id="bSaveAs" title="Ctrl+Shift+S">Save as…</button></div>
+  <div class="set"><button id="bUndo" title="Ctrl+Z" aria-label="Undo">↶</button><button id="bRedo" title="Ctrl+Y" aria-label="Redo">↷</button></div>
+  <label class="set">Version <select id="ver" aria-label="Pneumatic system version"><option value="">?</option><option>1</option><option>2</option><option>3</option><option>Latest</option></select></label>
+  <select id="example" aria-label="Open an SDK example" title="Open an SDK example in a new tab"><option value="">SDK example…</option><option value="small">Small twin</option><option value="airliner">Large airliner</option><option value="nopacks">No packs</option></select>
+  <span class="grow"></span>
+  <button id="bSim" title="T" aria-pressed="false">Trace air</button>
+  <div class="set"><button id="bLayout" title="Arrange everything from the sources outward">Arrange</button><button id="bFit" title="F">Fit</button><span id="zoom">100%</span></div>
+  <div class="set"><button id="bLayOut" title="Save node positions to a JSON file">Export layout</button><button id="bLayIn" title="Load node positions from a JSON file">Import layout</button></div>
+  <button id="bTheme" aria-label="Switch light or dark" title="Switch light or dark">◐</button>
+</header>
+<nav id="tabs" role="tablist" aria-label="Open files"></nav>
+<aside id="left">
+  <input id="find" type="search" placeholder="Find (Ctrl+F)" aria-label="Find component" spellcheck="false">
+  <div id="found"></div>
+  <div id="palette"></div>
+  <div id="libs"></div>
+</aside>
+<main>
+  <svg id="canvas" role="application" aria-label="Pneumatic diagram">
+    <defs><pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1"/></pattern></defs>
+    <rect width="100%" height="100%" fill="url(#grid)"/>
+    <g id="world"></g><g id="over"></g>
+  </svg>
+  <div id="empty"><h1>MSFS 2024 pneumatics editor</h1><p>Open a systems.cfg with a [PNEUMATIC_SYSTEM_EX1] section, drop one here, or drag a component in from the left.</p><div class="row"><button class="pri" onclick="openFile()">Open systems.cfg…</button><button id="bLast" hidden></button></div></div>
+  <div id="legend" hidden></div>
+</main>
+<aside id="right">
+  <nav role="tablist"><button role="tab" data-tab="inspect">Properties</button><button role="tab" data-tab="issues">Issues <span id="badge"></span></button><button role="tab" data-tab="cfg">Changes</button></nav>
+  <div id="panel"></div>
+</aside>
+<div id="menu" hidden></div><div id="toast" role="status"></div><dialog id="dlg"></dialog>
+<input id="pick" type="file" accept=".cfg" multiple hidden><input id="pickLay" type="file" accept=".json" hidden>
+<script src="model.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

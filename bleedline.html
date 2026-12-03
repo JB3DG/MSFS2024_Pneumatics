@@ -1,0 +1,1111 @@
+<title>Bleedline Pneumatics Editor</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: drafting table. Palette strip | schematic sheet | inspector/output panel. */
+:root{
+  --bg:#E9EDF1; --panel:#F7F9FA; --sheet:#F2F5F7; --line:#CCD5DD; --grid:#DCE3E9; --grid2:#C9D3DC;
+  --ink:#16222E; --muted:#5A6B7B; --sym:#FBFCFD;
+  --accent:#C17D0A; --accent-soft:rgba(193,125,10,.10);
+  --bleed:#C2410C; --cond:#1F64B5; --ram:#0B8a5E; --ret:#7A6A9E;
+  --err:#C62828; --warn:#A86200; --ok:#2E7D4F;
+  --btn:#E3E8ED; --btn-h:#D6DDE4;
+  --f-ui:'Barlow',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --f-tag:'Barlow Condensed','Arial Narrow',system-ui,sans-serif;
+  --f-mono:'JetBrains Mono',ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0D141B; --panel:#121B24; --sheet:#0F171F; --line:#24313D; --grid:#16212B; --grid2:#1E2B37;
+  --ink:#D3DFEA; --muted:#8597A8; --sym:#131D27;
+  --accent:#F2B13E; --accent-soft:rgba(242,177,62,.12);
+  --bleed:#FF8A57; --cond:#6EA8FF; --ram:#3ED29A; --ret:#B3A3E0;
+  --err:#FF6B6B; --warn:#F5B041; --ok:#5CCB8A; --btn:#1B2631; --btn-h:#24323F; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0D141B; --panel:#121B24; --sheet:#0F171F; --line:#24313D; --grid:#16212B; --grid2:#1E2B37;
+  --ink:#D3DFEA; --muted:#8597A8; --sym:#131D27;
+  --accent:#F2B13E; --accent-soft:rgba(242,177,62,.12);
+  --bleed:#FF8A57; --cond:#6EA8FF; --ram:#3ED29A; --ret:#B3A3E0;
+  --err:#FF6B6B; --warn:#F5B041; --ok:#5CCB8A; --btn:#1B2631; --btn-h:#24323F; color-scheme:dark}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:14px/1.4 var(--f-ui);margin:0}
+#app{height:100%;display:flex;flex-direction:column;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:10px;box-sizing:border-box;gap:10px}
+button,select,input,textarea{font:inherit;color:inherit}
+button{background:var(--btn);border:1px solid var(--line);border-radius:4px;padding:5px 10px;cursor:pointer;white-space:nowrap}
+button:hover{background:var(--btn-h)}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.pri:hover{opacity:.9}
+button.ghost{background:transparent}
+button:disabled{opacity:.45;cursor:default}
+.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.brand{display:flex;align-items:baseline;gap:10px;margin-right:auto;min-width:0}
+.brand h1{font:600 20px/1 var(--f-tag);letter-spacing:.06em;text-transform:uppercase;margin:0}
+.brand span{font:12px var(--f-mono);color:var(--muted)}
+.sep{width:1px;height:22px;background:var(--line)}
+.work{flex:1;min-height:0;display:grid;grid-template-columns:184px minmax(0,1fr) 360px;gap:10px}
+.palette,.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;min-height:0;overflow:auto}
+.palette{padding:10px}
+.pgroup{margin-bottom:12px}
+.pgroup h3,.sect h3{font:600 11px var(--f-tag);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
+.pitems{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pitem{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px 4px;border:1px solid var(--line);border-radius:4px;background:var(--sheet);cursor:grab;user-select:none;font:600 11px var(--f-tag);letter-spacing:.04em;text-align:center}
+.pitem:hover{border-color:var(--accent)}
+.pitem svg{width:56px;height:40px;overflow:visible}
+.legend{display:grid;gap:4px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:22px;height:0;border-top:2.5px solid;vertical-align:middle;margin-right:6px}
+.kbd{font:11px var(--f-mono);color:var(--muted);line-height:1.6}
+.stage{position:relative;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--sheet);min-height:0}
+#svg{width:100%;height:100%;display:block;touch-action:none;user-select:none}
+.hud{position:absolute;left:10px;bottom:10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.hud button{padding:3px 8px;background:var(--panel)}
+.chip{font:11px var(--f-mono);background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:3px 7px;color:var(--muted)}
+.titleblock{position:absolute;right:10px;bottom:10px;border:1.5px solid var(--ink);background:var(--panel);font:11px var(--f-mono);display:grid;grid-template-columns:auto auto;pointer-events:none}
+.titleblock div{padding:3px 8px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.titleblock b{font:600 12px var(--f-tag);letter-spacing:.08em}
+.toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:6px 12px;border-radius:4px;font-size:13px;pointer-events:none;opacity:0;transition:opacity .2s}
+.toast.on{opacity:1}
+.tabs{display:flex;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel);z-index:2}
+.tabs button{flex:1;border:0;border-radius:0;background:transparent;padding:9px 4px;font:600 12px var(--f-tag);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);border-bottom:2px solid transparent}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.badge{display:inline-block;min-width:16px;padding:0 4px;border-radius:8px;font:10px/16px var(--f-mono);margin-left:4px;color:#fff;background:var(--err)}
+.badge.w{background:var(--warn)}
+.badge.ok{background:var(--ok)}
+.pane{padding:12px;display:grid;gap:14px}
+.ihead{display:flex;gap:10px;align-items:center}
+.ihead svg{width:64px;height:48px;flex:none;overflow:visible}
+.ihead h2{font:600 18px/1.1 var(--f-tag);letter-spacing:.04em;margin:0}
+.ihead p{margin:2px 0 0;color:var(--muted);font-size:12.5px}
+.fields{display:grid;gap:9px}
+.fld{display:grid;gap:3px}
+.fld label{display:flex;justify-content:space-between;gap:6px;font:12px var(--f-mono);color:var(--ink)}
+.fld label em{font-style:normal;color:var(--muted)}
+.fld label .req{color:var(--err)}
+.fld .hint{font-size:11.5px;color:var(--muted);line-height:1.3}
+.fld input,.fld select,.fld textarea{background:var(--sheet);border:1px solid var(--line);border-radius:3px;padding:5px 7px;width:100%;box-sizing:border-box;min-width:0}
+.fld input::placeholder{color:var(--muted);opacity:.7}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.row>*{min-width:0}
+.trip{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.checks label{display:flex;gap:6px;align-items:center;font-size:13px}
+.mini{font:12px var(--f-mono);color:var(--muted)}
+.tbl{width:100%;border-collapse:collapse;font:12px var(--f-mono)}
+.tbl td,.tbl th{padding:3px 4px;border-bottom:1px solid var(--line);text-align:left}
+.tbl input,.tbl select{background:var(--sheet);border:1px solid var(--line);border-radius:3px;padding:3px 5px;width:100%;box-sizing:border-box;font:12px var(--f-mono)}
+.x{padding:1px 7px;background:transparent}
+.cfgout{font:12px/1.5 var(--f-mono);white-space:pre;overflow:auto;background:var(--sheet);border:1px solid var(--line);border-radius:4px;padding:10px;max-height:60vh;min-height:200px;margin:0}
+.cfgout .c{color:var(--muted)}
+.cfgout .k{color:var(--cond)}
+.cfgout .s{color:var(--bleed)}
+.issue{display:grid;grid-template-columns:auto 1fr;gap:8px;padding:7px 8px;border:1px solid var(--line);border-left-width:4px;border-radius:3px;background:var(--sheet);cursor:pointer;font-size:13px;text-align:left}
+.issue.err{border-left-color:var(--err)}
+.issue.warn{border-left-color:var(--warn)}
+.issue b{font:600 10px var(--f-mono);text-transform:uppercase;letter-spacing:.05em;padding-top:2px}
+.issue.err b{color:var(--err)} .issue.warn b{color:var(--warn)}
+.note{font-size:12.5px;color:var(--muted);border-left:2px solid var(--line);padding-left:8px}
+.modal{position:fixed;inset:0;background:rgba(10,16,22,.55);display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}
+.modal .card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px;width:min(760px,100%);max-height:90vh;display:flex;flex-direction:column;gap:10px;box-sizing:border-box}
+.modal textarea{flex:1;min-height:260px;font:12px var(--f-mono);background:var(--sheet);border:1px solid var(--line);border-radius:4px;padding:8px;resize:vertical}
+.modal h2{margin:0;font:600 18px var(--f-tag);letter-spacing:.04em}
+/* schematic symbols */
+#svg text{font-family:var(--f-tag)}
+.ink{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linejoin:round}
+.fp{fill:var(--sym);stroke:var(--ink);stroke-width:1.5;stroke-linejoin:round}
+.sol{fill:var(--ink);stroke:var(--ink);stroke-width:1.5;stroke-linejoin:round}
+.st{font-size:11px;font-weight:600;fill:var(--ink);text-anchor:middle;letter-spacing:.04em}
+.lbl{font-size:12.5px;font-weight:600;fill:var(--ink);text-anchor:middle}
+.sub{font:10px var(--f-mono)!important;fill:var(--muted);text-anchor:middle}
+.encl{fill:var(--sym);stroke:var(--ink);stroke-width:1.5;stroke-dasharray:14 3 2 3}
+.aname{font-size:15px;font-weight:600;fill:var(--ink)}
+.node{cursor:move}
+.node .hit{fill:transparent}
+.node .selbox{fill:none;stroke:none}
+.node.sel .selbox{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.2;stroke-dasharray:4 3}
+.node.bad .selbox{stroke:var(--err);stroke-width:1.2;stroke-dasharray:2 3}
+.port{fill:var(--panel);stroke:var(--muted);stroke-width:1.2;cursor:crosshair}
+.port:hover,.port.hot{fill:var(--accent);stroke:var(--accent)}
+.edge{color:var(--ink);cursor:pointer}
+.stream .edge.s-bleed{color:var(--bleed)} .stream .edge.s-cond{color:var(--cond)} .stream .edge.s-ram{color:var(--ram)} .stream .edge.s-ret{color:var(--ret)}
+.edge .wire{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+.edge .hw{fill:none;stroke:transparent;stroke-width:14}
+.edge .arr{fill:var(--sheet);stroke:currentColor;stroke-width:1.5;stroke-linejoin:round}
+.edge .rst{fill:none;stroke:currentColor;stroke-width:1.5}
+.edge .chk{fill:none;stroke:currentColor;stroke-width:1.3}
+.edge.sel{color:var(--accent)!important}
+.edge.sel .wire{stroke-width:2.8}
+.edge.bad .wire{stroke-dasharray:6 4}
+.bleedlink{stroke:var(--ret);stroke-width:1.4;stroke-dasharray:1.5 4;stroke-linecap:round;fill:none}
+.bltext{font:10px var(--f-mono)!important;fill:var(--ret);text-anchor:middle}
+.ghost{fill:none;stroke:var(--accent);stroke-width:1.6;stroke-dasharray:5 4;pointer-events:none}
+.marquee{fill:var(--accent-soft);stroke:var(--accent);stroke-dasharray:4 3;pointer-events:none}
+.bleedlink,.bltext{pointer-events:none}
+@media (max-width:1100px){.work{grid-template-columns:160px minmax(0,1fr) 300px}}
+@media (max-width:860px){
+  html,body{height:auto}
+  #app{height:auto}
+  .work{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 62vh auto}
+  .palette{display:flex;gap:12px;overflow-x:auto}
+  .pgroup{flex:none;margin:0}
+  .pitems{grid-template-columns:repeat(4,60px)}
+  .legend,.kbd,.pgroup.help{display:none}
+  .panel{max-height:none}
+  .titleblock{display:none}
+}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+
+<div id="app">
+  <header class="bar">
+    <div class="brand"><h1>Bleedline</h1><span>[PNEUMATIC_SYSTEM_EX1] schematic editor · MSFS 2024</span></div>
+    <button id="bNew" title="Start an empty schematic">New</button>
+    <select id="bExample" title="Load an SDK example" aria-label="Load SDK example">
+      <option value="">SDK examples…</option>
+      <option value="small">Small twin (DA62-like)</option>
+      <option value="large">Large airliner (737-like)</option>
+      <option value="nopacks">No packs</option>
+    </select>
+    <button id="bImport" title="Paste or open a systems.cfg">Import cfg</button>
+    <span class="sep"></span>
+    <button id="bUndo" title="Undo (Ctrl+Z)">Undo</button>
+    <button id="bRedo" title="Redo (Ctrl+Y)">Redo</button>
+    <button id="bLayout" title="Arrange components left-to-right by flow">Auto-layout</button>
+    <label class="row mini" style="gap:4px"><input type="checkbox" id="bStream" checked> stream colours</label>
+    <span class="sep"></span>
+    <button class="pri" id="bCopy" title="Copy the generated [PNEUMATIC_SYSTEM_EX1] section">Copy cfg</button>
+  </header>
+
+  <main class="work">
+    <aside class="palette" id="palette" aria-label="Component palette"></aside>
+
+    <section class="stage" id="stage">
+      <svg id="svg" aria-label="Pneumatic schematic">
+        <defs>
+          <pattern id="gMinor" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M8 0H0V8" fill="none" stroke="var(--grid)" stroke-width=".6"/></pattern>
+          <pattern id="gMajor" width="80" height="80" patternUnits="userSpaceOnUse"><rect width="80" height="80" fill="url(#gMinor)"/><path d="M80 0H0V80" fill="none" stroke="var(--grid2)" stroke-width="1"/></pattern>
+        </defs>
+        <rect id="gridRect" x="-50000" y="-50000" width="100000" height="100000" fill="url(#gMajor)"/>
+        <g id="vp">
+          <g id="lBleed"></g><g id="lEdges"></g><g id="lNodes"></g><g id="lOver"></g>
+        </g>
+      </svg>
+      <div class="hud">
+        <button id="zOut" aria-label="Zoom out">−</button><span class="chip" id="zLbl">100%</span><button id="zIn" aria-label="Zoom in">+</button>
+        <button id="zFit" title="Fit to sheet (F)">Fit</button>
+        <span class="chip" id="status"></span>
+      </div>
+      <div class="titleblock" aria-hidden="true">
+        <div><b>SYMBOLS</b></div><div>ANSI/ASME Y32.10 · Y32.11</div>
+        <div><b>SECTION</b></div><div id="tbVer">PNEUMATIC_SYSTEM_EX1 · v1</div>
+      </div>
+      <div class="toast" id="toast"></div>
+    </section>
+
+    <aside class="panel" aria-label="Inspector and output">
+      <div class="tabs" role="tablist">
+        <button role="tab" data-tab="inspect" aria-selected="true">Inspector</button>
+        <button role="tab" data-tab="system" aria-selected="false">System</button>
+        <button role="tab" data-tab="cfg" aria-selected="false">CFG</button>
+        <button role="tab" data-tab="checks" aria-selected="false">Checks<span class="badge" id="chkBadge">0</span></button>
+      </div>
+      <div id="paneBody"></div>
+    </aside>
+  </main>
+</div>
+
+<div class="modal" id="mImport" hidden>
+  <div class="card" role="dialog" aria-labelledby="mImpT">
+    <h2 id="mImpT">Import [PNEUMATIC_SYSTEM_EX1]</h2>
+    <p class="note" style="margin:0">Paste a whole systems.cfg or just the pneumatic section. Unknown keys are kept and written back out. Layout comments written by Bleedline restore your component positions; anything else is auto-arranged.</p>
+    <textarea id="impText" spellcheck="false" placeholder="[PNEUMATIC_SYSTEM_EX1]&#10;Version = 3&#10;Engine.1 = Name:LeftEngine #Index:1 ..."></textarea>
+    <div class="row">
+      <input type="file" id="impFile" accept=".cfg,.txt,text/plain">
+      <span style="flex:1"></span>
+      <button id="impCancel">Cancel</button>
+      <button class="pri" id="impGo">Replace schematic</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ================================================================
+   SDK MODEL — keys, units and defaults from the MSFS 2024 SDK
+   "Modular Pneumatics System Information" and systems.cfg pages.
+   ================================================================ */
+const F = (k,t,o={}) => Object.assign({k,t},o);
+const NAME = F('Name','name',{req:true,hint:'Alias used by Lines and SimVars. The name is the only stable reference after modular merging.'});
+const VOL = F('Volume','float',{def:'1',unit:'m³',hint:'Larger volumes take longer to build pressure.'});
+const VALVE_PID_DEF = ['0.10008','0.008','0.01'];
+const SPEC = {
+  Engine:{cfg:'Engine',group:'Sources',label:'Engine bleed',desc:'Primary engine providing bleed air.',ins:0,outs:1,fields:[NAME,
+    F('Index','int',{req:true,hint:'Aircraft engine index, left to right, 1–16.'}),
+    F('BleedTemperaturesCurve','curve',{req:true,hint:'Curve giving bleed temperature against engine RPM.'}),
+    F('OutputFlow','float',{req:true,unit:'m³/s'}),VOL]},
+  APU:{cfg:'APU',group:'Sources',label:'APU bleed',desc:'Auxiliary power unit bleed. Only APU.1 is simulated.',ins:0,outs:1,fields:[NAME,
+    F('BleedTemperaturesCurve','curve',{req:true,hint:'Curve giving bleed temperature against APU RPM.'}),
+    F('OutputFlow','float',{req:true,unit:'m³/s'}),VOL]},
+  RamAir:{cfg:'RamAir',group:'Sources',label:'Ram air',desc:'Intake whose flow follows airspeed and ambient pressure.',ins:0,outs:1,fields:[NAME,
+    F('Surface','float',{def:'0.05',unit:'m²',hint:'Intake area.'}),VOL]},
+  ExternalUnit:{cfg:'ExternalUnit',group:'Sources',label:'Ground cart',desc:'External air start unit plugged in at an interactive point.',ins:0,outs:1,fields:[NAME,
+    F('OutputPressure','float',{def:'42',unit:'psi'}),F('OutputFlow','float',{def:'3.0',unit:'m³/s'}),
+    F('OutputTemperature','float',{def:'200',unit:'°C'}),
+    F('InteractivePointName','str',{req:true,hint:'Interactive point of type Air Start Unit (5).'})]},
+  Compressor:{cfg:'Compressor',group:'Conditioning',label:'Compressor',desc:'Moves air from input to output with a pressure ratio (adiabatic).',ins:1,outs:1,fields:[NAME,
+    F('CompressionRatio','float',{req:true,hint:'Pout = r × Pin. Above 1 compresses, below 1 expands. Must be > 0.'}),
+    F('MaxFlow','float',{def:'3',unit:'m³/s'})]},
+  Pack:{cfg:'Pack',group:'Conditioning',label:'Pack',desc:'Cools engine bleed air. Normally one per engine, in the same index order.',ins:1,outs:1,fields:[NAME,
+    F('Circuit','int',{req:true,circ:'PACK',hint:'Electrical circuit of type CIRCUIT_PNEUMATICS_PACK, one per pack.'}),
+    F('TypicalFlow','float',{req:true,unit:'m³/s',hint:'Nominal input flow, usually the bleed flow of its engine.'}),VOL,
+    F('MinTemperatureOutput','float',{def:'8',unit:'°C'}),F('MaxTemperatureOutput','float',{def:'50',unit:'°C'}),
+    F('DefaultTemperatureOutput','float',{unit:'°C',hint:'If set on one pack it must be set on all packs.'}),
+    F('PackFlowLow','float',{def:'0.8',unit:'×'}),F('PackFlowNorm','float',{def:'1.0',unit:'×'}),F('PackFlowHigh','float',{def:'1.2',unit:'×'}),
+    F('ManagedAreas','areas',{hint:'Leave all unticked to serve every area.'})]},
+  MixerUnit:{cfg:'MixerUnit',group:'Conditioning',label:'Mixer unit',desc:'Mixes pack, ram and recirculated air before it goes to the areas.',ins:1,outs:1,fields:[NAME,VOL]},
+  Area:{cfg:'Area',group:'Consumers',label:'Area',desc:'A cabin zone that receives air: cockpit, cabin, bay.',ins:1,outs:1,fields:[NAME,
+    F('Volume','float',{req:true,unit:'m³',hint:'Approximate zone volume.'}),
+    F('AmbientBleedStaticFlow','float',{req:'warn',unit:'m³/s',hint:'Constant leak from outside, independent of airspeed.'}),
+    F('Bleed','bleed',{req:'warn',hint:'Air leaking into neighbouring areas. Two-way: define each pair once.'}),
+    F('OpeningNames','list',{hint:'Interactive point names (doors, windows). Preferred over indices.'}),
+    F('OpeningIndices','list',{hint:'Interactive point indices. Do not combine with OpeningNames.'}),
+    F('PID','pid',{def:['0.005','0.05','0.1'],hint:'Only used when the system has packs.'})]},
+  Outlet:{cfg:'Outlet',group:'Consumers',label:'Outlet',desc:'Feeds another system: deice, vacuum, starter.',ins:1,outs:0,fields:[NAME,
+    F('Type','select',{opts:['','WingDeice','WindshieldDeice','VacuumSystem','Starter','Brakes'],hint:'Brakes is marked work-in-progress by the SDK.'}),
+    F('Index','int',{hint:'Engine index. Required when Type is Starter.'}),
+    F('ConsumptionVolume','float',{def:'1',unit:'m³'}),F('ConsumptionPressure','float',{def:'14.5',unit:'psi'}),
+    F('ConsumptionTemperature','float',{def:'15',unit:'°C'}),VOL]},
+  OutflowValve:{cfg:'Valve',group:'Consumers',label:'Outflow valve',desc:'Valve.N with #Type:Outflow. Dumps area air overboard to control cabin pressure. One per aircraft, cannot feed anything.',ins:1,outs:0,fields:[NAME,
+    F('Circuit','int',{req:'warn',circ:'VALVE',hint:'CIRCUIT_PNEUMATICS_VALVE, one per valve.'}),
+    F('OpeningTime','float',{def:'0.5',unit:'s'}),
+    F('Rate','float',{def:'500',unit:'ft/s',hint:'Version 2+: cabin rate the outflow valve targets.'})]},
+  Junction:{cfg:'Junction',group:'Connections',label:'Junction',desc:'Crossroad for lines. Lines are two-way unless marked input-only or output-only.',ins:1,outs:1,fields:[NAME,VOL]},
+  Valve:{cfg:'Valve',group:'Line features',label:'Valve',desc:'Line feature that limits flow. Sits inline on a Line.',ins:1,outs:1,feat:true,fields:[NAME,
+    F('Circuit','int',{req:'warn',circ:'VALVE',hint:'CIRCUIT_PNEUMATICS_VALVE, one per valve.'}),
+    F('Type','select',{opts:['','Crossbleed','HotAir'],labels:{'':'Generic (default)',Crossbleed:'Crossbleed / isolation',HotAir:'HotAir / trim air'},hint:'Crossbleed and HotAir may each appear once per aircraft.'}),
+    F('ManagedArea','area',{hint:'Area whose temperature this valve trims. Put the valve on the line into the junction that also receives mixer air.'}),
+    F('OpeningTime','float',{def:'0.5',unit:'s'}),
+    F('PID','pid',{def:VALVE_PID_DEF,hint:'Only used with a managed area.'})]},
+  Fan:{cfg:'Fan',group:'Line features',label:'Fan',desc:'Line feature that adds a pressure rise. One per Line.',ins:1,outs:1,feat:true,fields:[NAME,
+    F('Circuit','int',{req:true,circ:'FAN',hint:'Circuit of type CIRCUIT_PNEUMATICS_FAN.'}),
+    F('SpeedUpTime','float',{def:'2',unit:'s'}),F('StaticPressure','float',{def:'3',unit:'kPa',hint:'Pressure rise at zero flow.'}),
+    F('MaxFlow','float',{def:'3',unit:'m³/s',hint:'Flow at which the fan stops adding pressure.'})]},
+};
+const LINE_FIELDS=[F('Name','name',{hint:'Leave blank to name it SourceToDestination.'}),F('MaxFlow','float',{unit:'m³/s',hint:'Blank = unlimited. Makes the line an air-processing step.'}),VOL];
+const SETTINGS=[
+  F('Version','select',{req:true,opts:['1','2','3','Latest'],labels:{'1':'1 — stable','2':'2 — outflow valve follows climb rate','3':'3 — accurate pack model (retune PIDs)',Latest:'Latest — may break'}}),
+  F('AreasMinTemperature','float',{req:'warn',unit:'°C',hint:'Lowest temperature on the area knobs.'}),
+  F('AreasMaxTemperature','float',{req:'warn',unit:'°C',hint:'Highest temperature on the area knobs.'}),
+  F('MaxDifferencialPressure','float',{def:'8.6',unit:'psi',hint:'SDK spelling. Max cabin-to-ambient difference.'}),
+  F('AreasMaxTemperatureInput','float',{def:'70',unit:'°C',hint:'Hottest air allowed into an area.'})];
+const GROUPS=['Sources','Conditioning','Consumers','Connections','Line features'];
+const CIRC_TYPE={PACK:'CIRCUIT_PNEUMATICS_PACK',VALVE:'CIRCUIT_PNEUMATICS_VALVE',FAN:'CIRCUIT_PNEUMATICS_FAN'};
+const isFeat = n => !!(n && SPEC[n.type].feat);
+
+/* geometry: w,h = symbol box; py = port height */
+const GEO={Engine:{w:88,h:64},APU:{w:88,h:64},RamAir:{w:88,h:64},ExternalUnit:{w:88,h:64},Compressor:{w:88,h:64},
+  Pack:{w:88,h:64},MixerUnit:{w:88,h:64},Area:{w:156,h:76},Outlet:{w:88,h:64},OutflowValve:{w:72,h:62,py:40},
+  Junction:{w:24,h:24},Valve:{w:44,h:46,py:32},Fan:{w:44,h:46,py:32}};
+const py = n => GEO[n.type].py ?? GEO[n.type].h/2;
+const portPos=(n,side)=> side==='out'?{x:n.x+GEO[n.type].w,y:n.y+py(n)}:{x:n.x,y:n.y+py(n)};
+const footH = n => n.type==='Area'?6:n.type==='Junction'?6:34;
+
+/* ================================================================
+   ASME / ANSI Y32.10 symbol drawing (node-local coordinates)
+   ================================================================ */
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const L=(x1,y1,x2,y2,c='ink')=>`<line class="${c}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+function primeMover(t){ // heat engine driving a pneumatic pressure source (circle + outward hollow triangle)
+  return `<rect class="fp" x="4" y="16" width="34" height="32" rx="2"/><text class="st" x="21" y="36">${t}</text>
+  ${L(38,29,50,29)}${L(38,35,50,35)}<circle class="fp" cx="66" cy="32" r="16"/>
+  <path class="fp" d="M70 25L82 32L70 39Z"/>${L(82,32,88,32)}`;}
+function bowtie(cx,cy,filled){const c=filled?'sol':'fp';return `<path class="${c}" d="M${cx-14} ${cy-7}L${cx-14} ${cy+7}L${cx} ${cy}Z"/><path class="${c}" d="M${cx+14} ${cy-7}L${cx+14} ${cy+7}L${cx} ${cy}Z"/>`;}
+function motorAct(cx,top){return `${L(cx,top+14,cx,top+22)}<circle class="fp" cx="${cx}" cy="${top+7}" r="7"/><text class="st" x="${cx}" y="${top+11}" style="font-size:9px">M</text>`;}
+function diaAct(cx,top){return `${L(cx,top+10,cx,top+22)}<path class="fp" d="M${cx-10} ${top+10}A10 10 0 0 1 ${cx+10} ${top+10}Z"/>`;}
+const SYM={
+  Engine:()=>primeMover('ENG'),
+  APU:()=>primeMover('APU'),
+  RamAir:()=>`<path class="ink" d="M4 10C24 13 38 23 54 27L78 27"/><path class="ink" d="M4 54C24 51 38 41 54 37L78 37"/>
+    ${L(78,27,78,37)}${L(78,32,88,32)}
+    <path class="ink" d="M8 24H24M20 21L24 24L20 27"/><path class="ink" d="M8 32H30M26 29L30 32L26 35"/><path class="ink" d="M8 40H24M20 37L24 40L20 43"/>`,
+  ExternalUnit:()=>`<rect class="fp" x="4" y="18" width="34" height="28" rx="2"/><text class="st" x="21" y="36">ASU</text>
+    ${L(38,32,51,32)}<path class="ink" d="M48 24L56 32L48 40"/><path class="ink" d="M72 24L64 32L72 40"/>${L(68,32,88,32)}`,
+  Compressor:()=>`${L(0,32,26,32)}<circle class="fp" cx="44" cy="32" r="18"/><path class="fp" d="M49 24L62 32L49 40Z"/>${L(62,32,88,32)}
+    ${L(41,50,41,60)}${L(47,50,47,60)}`,
+  Pack:()=>`${L(0,32,22,32)}<path class="fp" d="M44 8L68 32L44 56L20 32Z"/>${L(20,32,68,32)}
+    <path class="ink" d="M44 27V15M40 19L44 14L48 19"/><path class="ink" d="M44 37V49M40 45L44 50L48 45"/>${L(68,32,88,32)}`,
+  MixerUnit:()=>`${L(0,32,8,32)}<rect class="fp" x="8" y="12" width="72" height="40" rx="20"/><text class="st" x="44" y="36">MIX</text>${L(80,32,88,32)}`,
+  Area:n=>{const p=n.p;const g=GEO.Area;return `<rect class="encl" x=".75" y=".75" width="${g.w-1.5}" height="${g.h-1.5}" rx="2"/>
+    <text class="aname" x="12" y="27">${esc(p.Name||'Area')}</text>
+    <text class="sub" x="12" y="45" style="text-anchor:start">V ${esc(p.Volume||'?')} m³</text>
+    <text class="sub" x="12" y="60" style="text-anchor:start">amb ${esc(p.AmbientBleedStaticFlow||'–')} m³/s</text>
+    <circle class="fp" cx="${g.w-20}" cy="22" r="11"/><text class="st" x="${g.w-20}" y="26" style="font-size:10px">TE</text>`;},
+  Outlet:n=>{const t=n.p.Type||'';
+    if(t==='Starter') return `${L(0,32,26,32)}<circle class="fp" cx="44" cy="32" r="18"/><path class="fp" d="M28 24L39 32L28 40Z"/>
+      ${L(62,29,74,29)}${L(62,35,74,35)}<rect class="fp" x="74" y="24" width="12" height="16"/>`;
+    if(t==='WingDeice'||t==='WindshieldDeice') return `${L(0,32,20,32)}<path class="fp" d="M44 8L68 32L44 56L20 32Z"/>${L(20,32,68,32)}
+      <path class="ink" d="M44 13V26M40 22L44 27L48 22"/><path class="ink" d="M44 51V38M40 42L44 37L48 42"/>
+      <text class="st" x="78" y="20" style="font-size:9px">${t==='WingDeice'?'WAI':'WSH'}</text>`;
+    if(t==='VacuumSystem') return `<path class="ink" d="M0 22H26L44 28L62 22H84"/><path class="ink" d="M0 42H26L44 36L62 42H84"/>${L(84,22,84,42)}
+      ${L(44,28,44,10)}<circle class="fp" cx="44" cy="8" r="0.1"/><text class="st" x="56" y="12" style="font-size:9px">VAC</text>`;
+    if(t==='Brakes') return `${L(0,32,14,32)}<rect class="fp" x="14" y="18" width="48" height="28"/>${L(36,18,36,46,'ink')}<line class="ink" x1="36" y1="32" x2="84" y2="32" style="stroke-width:3"/>`;
+    return `${L(0,32,24,32)}<rect class="fp" x="24" y="16" width="44" height="32" rx="2"/><text class="st" x="46" y="36">USE</text>`;},
+  OutflowValve:()=>`${L(0,40,22,40)}${bowtie(36,40)}${motorAct(36,4)}${L(50,40,58,40)}<path class="fp" d="M58 33L58 47L70 40Z"/>`,
+  Junction:()=>`${L(0,12,24,12)}<circle class="sol" cx="12" cy="12" r="5"/>`,
+  Valve:n=>{const t=n.p.Type||'';const managed=!!n.p.ManagedArea;
+    const act=(t==='HotAir'||managed)?diaAct(22,10):motorAct(22,10);
+    const tag=t==='Crossbleed'?'XBV':t==='HotAir'?'TAV':managed?'TCV':'';
+    return `${L(0,32,8,32)}${bowtie(22,32,t==='Crossbleed')}${L(36,32,44,32)}${act}${tag?`<text class="st" x="44" y="16" style="font-size:9px;text-anchor:start">${tag}</text>`:''}`;},
+  Fan:()=>`${L(0,32,10,32)}<circle class="fp" cx="22" cy="32" r="12"/>${L(34,32,44,32)}
+    <path class="ink" d="M22 32L22 22M22 32L13.5 37M22 32L30.5 37"/>${L(22,20,22,16)}<circle class="fp" cx="22" cy="9" r="7"/><text class="st" x="22" y="13" style="font-size:9px">M</text>`,
+};
+function subLabel(n){const p=n.p,u=v=>v||'?';
+  switch(n.type){
+    case 'Engine': return `IDX ${u(p.Index)} · ${u(p.OutputFlow)} m³/s`;
+    case 'APU': return `${u(p.OutputFlow)} m³/s`;
+    case 'RamAir': return `${p.Surface||'0.05'} m²`;
+    case 'ExternalUnit': return `${p.OutputPressure||'42'} psi`;
+    case 'Compressor': return `r ${u(p.CompressionRatio)}`;
+    case 'Pack': return `CKT ${u(p.Circuit)} · ${u(p.TypicalFlow)} m³/s`;
+    case 'Outlet': return (p.Type||'untyped')+(p.Type==='Starter'?' '+u(p.Index):'');
+    case 'OutflowValve': case 'Valve': case 'Fan': return p.Circuit?`CKT ${p.Circuit}`:'';
+    default: return '';
+  }}
+
+/* ================================================================
+   STATE, HISTORY
+   ================================================================ */
+let S, A, sel=new Set(), view={x:40,y:40,k:1}, tab='inspect';
+let undoStack=[], redoStack=[], statusText='';
+const blank=()=>({seq:1,settings:{Version:'1',AreasMinTemperature:'',AreasMaxTemperature:'',MaxDifferencialPressure:'',AreasMaxTemperatureInput:''},nodes:[],edges:[],curves:[],passthrough:[]});
+const uid=p=>p+(S.seq++);
+const snap=()=>JSON.stringify(S);
+function commit(before){ if(before===snap()) return; undoStack.push(before); if(undoStack.length>150) undoStack.shift(); redoStack=[]; save(); }
+function mutate(fn,full=true){ const b=snap(); fn(); commit(b); refresh(full?'all':'live'); }
+function save(){ try{ localStorage.setItem('bleedline.v1',snap()); }catch(e){} }
+function restore(json){ S=JSON.parse(json); const ids=new Set([...S.nodes.map(n=>n.id),...S.edges.map(e=>e.id)]); sel=new Set([...sel].filter(i=>ids.has(i))); }
+function undo(){ if(!undoStack.length) return; redoStack.push(snap()); restore(undoStack.pop()); save(); refresh('all'); }
+function redo(){ if(!redoStack.length) return; undoStack.push(snap()); restore(redoStack.pop()); save(); refresh('all'); }
+const nodeById=id=>S.nodes.find(n=>n.id===id);
+const edgeById=id=>S.edges.find(e=>e.id===id);
+
+/* ================================================================
+   ANALYSIS: lines (chains of edges through valves/fans), names, streams
+   ================================================================ */
+function analyze(){
+  const nm=new Map(S.nodes.map(n=>[n.id,n])), outE=new Map(), inE=new Map();
+  for(const n of S.nodes){outE.set(n.id,[]);inE.set(n.id,[]);}
+  for(const e of S.edges){ outE.get(e.from)?.push(e); inE.get(e.to)?.push(e); }
+  const chains=[], edgeChain=new Map();
+  for(const e of S.edges){ const a=nm.get(e.from); if(!a||isFeat(a)) continue;
+    const ch={head:e,edges:[e],feats:[],src:a,dst:null};
+    let cur=e;
+    for(let g=0;g<200;g++){ const b=nm.get(cur.to); if(!b) break; if(!isFeat(b)){ch.dst=b;break;}
+      if(ch.feats.includes(b)) break; ch.feats.push(b);
+      const nx=outE.get(b.id)||[]; if(nx.length!==1) break; cur=nx[0]; ch.edges.push(cur); }
+    chains.push(ch); ch.edges.forEach(x=>edgeChain.set(x.id,ch)); }
+  for(const e of S.edges) if(!edgeChain.has(e.id)){ const ch={head:e,edges:[e],feats:[],src:null,dst:null,orphan:true}; chains.push(ch); edgeChain.set(e.id,ch); }
+  // line names
+  const used=new Set(S.nodes.map(n=>n.p.Name).filter(Boolean));
+  chains.forEach(c=>{ if(c.head.p.Name) used.add(c.head.p.Name); });
+  for(const c of chains){ if(c.head.p.Name){c.name=c.head.p.Name;continue;}
+    let b=`${c.src?.p.Name||'Unknown'}To${c.dst?.p.Name||'Unknown'}`, nme=b, k=2; while(used.has(nme)) nme=b+'_'+(k++); used.add(nme); c.name=nme; c.auto=true; }
+  // stream classes
+  const PRI={bleed:4,cond:3,ram:2,ret:1}, BASE={Engine:'bleed',APU:'bleed',ExternalUnit:'bleed',RamAir:'ram',Pack:'cond',MixerUnit:'cond',Area:'ret'};
+  const cls=new Map(); S.nodes.forEach(n=>{ if(BASE[n.type]) cls.set(n.id,BASE[n.type]); });
+  for(let it=0;it<8;it++) for(const c of chains){ if(!c.src||!c.dst) continue; const k=cls.get(c.src.id); if(!k) continue;
+    if(c.dst.type==='Junction'||c.dst.type==='Compressor'){ const cur=cls.get(c.dst.id); if(!cur||PRI[k]>PRI[cur]) cls.set(c.dst.id,k); } }
+  chains.forEach(c=>c.cls=c.src?cls.get(c.src.id)||'':'');
+  return {nm,outE,inE,chains,edgeChain,cls};
+}
+
+/* ================================================================
+   RENDER — canvas
+   ================================================================ */
+const $=s=>document.querySelector(s);
+const svg=$('#svg'), vp=$('#vp'), lE=$('#lEdges'), lN=$('#lNodes'), lO=$('#lOver'), lB=$('#lBleed');
+let issueRefs=new Set();
+function edgePoints(e){
+  const a=A.nm.get(e.from), b=A.nm.get(e.to); if(!a||!b) return null;
+  const p1=portPos(a,'out'), p2=portPos(b,'in');
+  if(p2.x>=p1.x+16){ if(Math.abs(p1.y-p2.y)<0.5) return [p1,p2];
+    const mx=Math.round((p1.x+p2.x)/2/4)*4; return [p1,{x:mx,y:p1.y},{x:mx,y:p2.y},p2]; }
+  const yb=Math.max(a.y+GEO[a.type].h+footH(a), b.y+GEO[b.type].h+footH(b))+18;
+  return [p1,{x:p1.x+14,y:p1.y},{x:p1.x+14,y:yb},{x:p2.x-14,y:yb},{x:p2.x-14,y:p2.y},p2];
+}
+const pathD=pts=>'M'+pts.map(p=>`${p.x} ${p.y}`).join('L');
+function longestSeg(pts){let best=0,bi=0;for(let i=0;i<pts.length-1;i++){const d=Math.hypot(pts[i+1].x-pts[i].x,pts[i+1].y-pts[i].y);if(d>best){best=d;bi=i;}}return {i:bi,len:best};}
+function glyphAt(pts,i,t,fn){const a=pts[i],b=pts[i+1];const x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t;const ang=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;return `<g transform="translate(${x} ${y}) rotate(${ang})">${fn}</g>`;}
+const ARROW='<path class="arr" d="M-5 -5L5 0L-5 5Z"/>';
+const RESTRICT='<path class="rst" d="M-5 -6Q1 0 -5 6M5 -6Q-1 0 5 6"/>';
+const CHECK='<path class="chk" d="M-6 0L1 -5M-6 0L1 5"/><circle class="chk" cx="2" cy="0" r="3.2"/>';
+function edgeSVG(e){
+  const pts=edgePoints(e); if(!pts) return '';
+  const ch=A.edgeChain.get(e.id); const selC=[...sel].some(id=>ch.edges.some(x=>x.id===id));
+  const bad=ch.orphan||(!ch.dst)||issueRefs.has(ch.head.id);
+  const ls=longestSeg(pts); let g='';
+  if(ls.len>22) g+=glyphAt(pts,ls.i,0.5,ARROW);
+  if(e===ch.head && ch.head.p.MaxFlow && ls.len>44) g+=glyphAt(pts,ls.i,0.22,RESTRICT);
+  // one-way junction markers (check valve glyph, free-flow direction)
+  if(ch.head.p.srcJ && e===ch.edges[0]) g+=checkGlyph(pts,true,ch.head.p.srcJ);
+  if(ch.head.p.dstJ && e===ch.edges[ch.edges.length-1] && ch.dst) g+=checkGlyph(pts,false,ch.head.p.dstJ);
+  return `<g class="edge s-${ch.cls||'none'} ${selC?'sel':''} ${bad?'bad':''}" data-id="${e.id}"><path class="hw" d="${pathD(pts)}"/><path class="wire" d="${pathD(pts)}"/>${g}</g>`;
+}
+function checkGlyph(pts,atStart,mode){ // mode 'in' => flow only toward the junction
+  const i=atStart?0:pts.length-2; const a=pts[i],b=pts[i+1]; const len=Math.hypot(b.x-a.x,b.y-a.y); if(len<30) return '';
+  const t=atStart?Math.min(0.5,16/len):1-Math.min(0.5,16/len);
+  let ang=Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI; // along wire direction (src->dst)
+  const towardJ = atStart? ang+180 : ang;
+  const dir = mode==='in'? towardJ : towardJ+180;
+  const x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t;
+  return `<g transform="translate(${x} ${y}) rotate(${dir})">${CHECK}</g>`;
+}
+function nodeSVG(n){
+  const g=GEO[n.type], s=SPEC[n.type], isSel=sel.has(n.id), bad=issueRefs.has(n.id);
+  const fh=footH(n); let label='';
+  if(n.type==='Junction') label=`<text class="lbl" x="12" y="-6" style="font-size:11px">${esc(n.p.Name)}</text>`;
+  else if(n.type!=='Area'){ label=`<text class="lbl" x="${g.w/2}" y="${g.h+14}">${esc(n.p.Name||s.label)}</text>`;
+    const sl=subLabel(n); if(sl) label+=`<text class="sub" x="${g.w/2}" y="${g.h+27}">${esc(sl)}</text>`; }
+  const ports=(s.ins?`<circle class="port" data-port="in" cx="0" cy="${py(n)}" r="4.2"/>`:'')+(s.outs?`<circle class="port" data-port="out" cx="${g.w}" cy="${py(n)}" r="4.2"/>`:'');
+  const top=n.type==='Junction'?-18:-6;
+  return `<g class="node t-${n.type} ${isSel?'sel':''} ${bad?'bad':''}" data-id="${n.id}" transform="translate(${n.x} ${n.y})">
+    <rect class="selbox" x="-6" y="${top}" width="${g.w+12}" height="${g.h+fh-top}" rx="4"/>
+    <rect class="hit" x="-6" y="${top}" width="${g.w+12}" height="${g.h+fh-top}"/>
+    ${SYM[n.type](n)}${label}${ports}</g>`;
+}
+function bleedSVG(){
+  let out='';
+  for(const n of S.nodes){ if(n.type!=='Area') continue; for(const r of (n.p.Bleed||[])){ const m=A.nm.get(r.to); if(!m) continue;
+    const a={x:n.x+GEO.Area.w/2,y:n.y+GEO.Area.h/2}, b={x:m.x+GEO.Area.w/2,y:m.y+GEO.Area.h/2};
+    out+=`<path class="bleedlink" d="M${a.x} ${a.y}L${b.x} ${b.y}"/><text class="bltext" x="${(a.x+b.x)/2}" y="${(a.y+b.y)/2-4}">⇄ ${esc(r.flow||'?')} m³/s</text>`; } }
+  return out;
+}
+function renderCanvas(){
+  vp.setAttribute('transform',`translate(${view.x} ${view.y}) scale(${view.k})`);
+  $('#gridRect').setAttribute('transform',`translate(${view.x} ${view.y}) scale(${view.k})`);
+  lB.innerHTML=bleedSVG();
+  lE.innerHTML=S.edges.map(edgeSVG).join('');
+  lN.innerHTML=S.nodes.map(nodeSVG).join('');
+  svg.classList.toggle('stream',$('#bStream').checked);
+  $('#zLbl').textContent=Math.round(view.k*100)+'%';
+  $('#tbVer').textContent=`PNEUMATIC_SYSTEM_EX1 · v${S.settings.Version||'?'}`;
+  $('#status').textContent=statusText; $('#status').hidden=!statusText;
+  $('#bUndo').disabled=!undoStack.length; $('#bRedo').disabled=!redoStack.length;
+}
+
+/* ================================================================
+   CFG EXPORT
+   ================================================================ */
+const blankv=v=>v===undefined||v===null||String(v).trim()==='';
+function fmtField(f,v,ctx){
+  switch(f.t){
+    case 'curve': { const i=S.curves.findIndex(c=>c.id===v); return i<0?'':String(i+1); }
+    case 'area': { const n=A.nm.get(v); return n?n.p.Name:''; }
+    case 'areas': return (v||[]).map(id=>A.nm.get(id)?.p.Name).filter(Boolean).join(', ');
+    case 'pid': { if(!v||v.every(blankv)) return ''; return v.map((x,i)=>blankv(x)?f.def[i]:String(x).trim()).join(', '); }
+    case 'bleed': return (v||[]).filter(r=>ctx.areaIdx.has(r.to)&&!blankv(r.flow)).map(r=>`${ctx.areaIdx.get(r.to)}, ${String(r.flow).trim()}`).join(':');
+    default: return blankv(v)?'':String(v).trim();
+  }}
+function hashmap(pairs,extra){ let s=pairs.filter(([,v])=>!blankv(v)).map(([k,v])=>`${k}:${v}`).join(' #'); if(extra&&extra.trim()){ const x=extra.trim(); s+=' '+(x.startsWith('#')?x:'#'+x); } return s; }
+function buildCfg(opt){
+  A=A||analyze(); const out=[]; const by=t=>S.nodes.filter(n=>n.type===t);
+  const areaIdx=new Map(by('Area').map((n,i)=>[n.id,i+1])); const ctx={areaIdx};
+  if(opt.header) out.push('[PNEUMATIC_SYSTEM_EX1]');
+  for(const f of SETTINGS){ const v=S.settings[f.k]; if(!blankv(v)) out.push(`${f.k} = ${String(v).trim()}`); }
+  const emitNodes=(type,cfg,extraPairs)=>by(type).forEach((n,i)=>{ const pairs=SPEC[type].fields.map(f=>[f.k,fmtField(f,n.p[f.k],ctx)]); out.push(`${cfg}.${i+1} = ${hashmap(extraPairs?extraPairs(pairs,n):pairs,n.extra)}`); });
+  emitNodes('APU','APU'); emitNodes('RamAir','RamAir'); emitNodes('Engine','Engine'); emitNodes('ExternalUnit','ExternalUnit'); emitNodes('Compressor','Compressor');
+  S.curves.forEach((c,i)=>out.push(`Curve.${i+1} = ${c.points.filter(p=>!blankv(p[0])||!blankv(p[1])).map(p=>`${String(p[0]).trim()}:${String(p[1]).trim()}`).join(', ')}`));
+  emitNodes('Pack','Pack'); emitNodes('MixerUnit','MixerUnit'); emitNodes('Area','Area'); emitNodes('Outlet','Outlet');
+  // valves: outflow + inline, one shared Valve.N sequence in sheet order
+  let vi=0; S.nodes.filter(n=>n.type==='Valve'||n.type==='OutflowValve').forEach(n=>{ vi++;
+    const f=k=>fmtField(SPEC[n.type].fields.find(x=>x.k===k)||{t:'str'},n.p[k],ctx);
+    const pairs= n.type==='OutflowValve'
+      ? [['Name',f('Name')],['Circuit',f('Circuit')],['Type','Outflow'],['OpeningTime',f('OpeningTime')],['Rate',f('Rate')]]
+      : [['Name',f('Name')],['Circuit',f('Circuit')],['Type',f('Type')],['ManagedArea',f('ManagedArea')],['OpeningTime',f('OpeningTime')],['PID',f('PID')]];
+    out.push(`Valve.${vi} = ${hashmap(pairs,n.extra)}`); });
+  emitNodes('Fan','Fan');
+  by('Junction').forEach((n,i)=>{ const ins=[],outs=[];
+    for(const c of A.chains){ if(c.src===n&&c.head.p.srcJ) (c.head.p.srcJ==='in'?ins:outs).push(c.name); if(c.dst===n&&c.head.p.dstJ) (c.head.p.dstJ==='in'?ins:outs).push(c.name); }
+    out.push(`Junction.${i+1} = ${hashmap([['Name',n.p.Name],['InputOnlyLines',ins.join(', ')],['OutputOnlyLines',outs.join(', ')],['Volume',fmtField(VOL,n.p.Volume)]],n.extra)}`); });
+  let li=0; for(const c of A.chains){ if(c.orphan) continue; li++;
+    const valves=c.feats.filter(f=>f.type==='Valve').map(f=>f.p.Name); if(c.head.p.extraValves) valves.push(...c.head.p.extraValves.split(',').map(s=>s.trim()).filter(Boolean));
+    const fan=c.feats.find(f=>f.type==='Fan');
+    out.push(`Line.${li} = ${hashmap([['Name',c.name],['Source',c.src?.p.Name],['Destination',c.dst?.p.Name||''],['MaxFlow',c.head.p.MaxFlow],['Valves',valves.join(', ')],['Fan',fan?.p.Name],['Volume',c.head.p.Volume]],c.head.p.extra)}`); }
+  S.passthrough.forEach(l=>out.push(l));
+  if(opt.elec){ const rows=[]; S.nodes.forEach(n=>{ const f=SPEC[n.type].fields.find(x=>x.circ); if(f&&!blankv(n.p.Circuit)) rows.push(`; circuit.${String(n.p.Circuit).trim()} = Type:${CIRC_TYPE[f.circ]} #ConsumerCfg:ConsumerPneumatics #Name:${n.p.Name}`); });
+    if(rows.length){ out.push('','; ---- [ELECTRICAL] circuit stubs: paste into [ELECTRICAL], uncomment and connect to a bus ----',...rows); } }
+  if(opt.layout){ const lay={}; S.nodes.forEach(n=>{ if(n.p.Name) lay[n.p.Name]=[Math.round(n.x),Math.round(n.y)]; }); out.push('',`; @bleedline-layout ${JSON.stringify(lay)}`); }
+  return out.join('\n');
+}
+
+/* ================================================================
+   CFG IMPORT
+   ================================================================ */
+const KINDS={apu:'APU',engine:'Engine',ramair:'RamAir',externalunit:'ExternalUnit',compressor:'Compressor',pack:'Pack',mixerunit:'MixerUnit',area:'Area',outlet:'Outlet',junction:'Junction',valve:'Valve',fan:'Fan',line:'Line',curve:'Curve'};
+const LINE_KEYS=['Name','Source','Destination','MaxFlow','Valves','Fan','Volume'];
+function stripComment(s){ const i=s.indexOf(';'); return i<0?s:s.slice(0,i); }
+function parseHash(v,allowed){ const map={}; let extra=[]; const lower=new Map(allowed.map(k=>[k.toLowerCase(),k]));
+  for(const part of v.split('#')){ const t=part.trim(); if(!t) continue; const i=t.indexOf(':');
+    if(i<0){ extra.push('#'+t); continue; } const k=t.slice(0,i).trim(), val=t.slice(i+1).trim(); const ck=lower.get(k.toLowerCase());
+    if(ck) map[ck]=val; else extra.push(`#${k}:${val}`); }
+  return {map,extra:extra.join(' ')}; }
+const splitList=s=>(s||'').split(',').map(x=>x.trim()).filter(Boolean);
+function parseCfg(text){
+  const warn=[]; const hasHeader=/^\s*\[PNEUMATIC_SYSTEM_EX1\]/mi.test(text); let inSec=!hasHeader, layout=null; const kv=[];
+  for(const raw of text.split(/\r?\n/)){
+    const lm=raw.match(/^\s*;\s*@bleedline-layout\s+(.*)$/); if(lm){ try{layout=JSON.parse(lm[1]);}catch(e){} continue; }
+    const s=stripComment(raw).trim(); if(!s) continue;
+    if(/^\[.*\]$/.test(s)){ inSec=/^\[PNEUMATIC_SYSTEM_EX1\]$/i.test(s); continue; }
+    if(!inSec) continue; const eq=s.indexOf('='); if(eq<0) continue; kv.push([s.slice(0,eq).trim(),s.slice(eq+1).trim()]); }
+  const prev=S; S=blank(); S.settings.Version='';
+  const byName=new Map(), areaByN=new Map(), curveByN=new Map(), lines=[], post=[]; let lineSeen=0;
+  const add=(type,map,extra)=>{ const n={id:uid('n'),type,x:0,y:0,p:{},extra:extra||''};
+    for(const f of SPEC[type].fields){ const v=map[f.k]; if(v===undefined) continue;
+      if(f.t==='pid') n.p[f.k]=splitList(v).slice(0,3); else if(f.t==='curve'||f.t==='area'||f.t==='areas'||f.t==='bleed') post.push([n,f,v]); else n.p[f.k]=v; }
+    S.nodes.push(n); if(n.p.Name){ if(byName.has(n.p.Name)) warn.push(`Duplicate name "${n.p.Name}".`); byName.set(n.p.Name,n);} return n; };
+  for(const [k,v] of kv){
+    const m=k.match(/^([A-Za-z]+)\.(\d+)$/);
+    if(!m){ const sk=SETTINGS.find(f=>f.k.toLowerCase()===k.toLowerCase()); if(sk) S.settings[sk.k]=v; else S.passthrough.push(`${k} = ${v}`); continue; }
+    const kind=KINDS[m[1].toLowerCase()]; const idx=+m[2];
+    if(!kind){ S.passthrough.push(`${k} = ${v}`); warn.push(`Unknown component "${k}" kept as-is.`); continue; }
+    if(kind==='Curve'){ const c={id:uid('c'),points:splitList(v).map(p=>{const q=p.split(':');return [ (q[0]||'').trim(),(q[1]||'').trim() ];})}; S.curves.push(c); curveByN.set(idx,c); continue; }
+    if(kind==='Line'){ const h=parseHash(v,LINE_KEYS); lines.push({...h,idx}); continue; }
+    if(kind==='Junction'){ const h=parseHash(v,['Name','InputOnlyLines','OutputOnlyLines','Volume']); const n=add('Junction',h.map,h.extra); n._io=h.map; continue; }
+    if(kind==='Valve'){ const allowed=['Name','Circuit','Type','ManagedArea','OpeningTime','Rate','PID']; const h=parseHash(v,allowed);
+      if(/^outflow$/i.test(h.map.Type||'')){ const {PID,ManagedArea,Type,...rest}=h.map; let ex=h.extra; if(PID) ex+=` #PID:${PID}`; if(ManagedArea) ex+=` #ManagedArea:${ManagedArea}`; add('OutflowValve',rest,ex.trim()); }
+      else { const {Rate,...rest}=h.map; if(rest.Type&&/^generic$/i.test(rest.Type)) rest.Type=''; else if(rest.Type){ rest.Type=/^crossbleed$/i.test(rest.Type)?'Crossbleed':/^hotair$/i.test(rest.Type)?'HotAir':rest.Type; }
+        add('Valve',rest,(h.extra+(Rate?` #Rate:${Rate}`:'')).trim()); } continue; }
+    const h=parseHash(v,SPEC[kind].fields.map(f=>f.k)); const n=add(kind,h.map,h.extra); if(kind==='Area') areaByN.set(idx,n);
+  }
+  for(const [n,f,v] of post){
+    if(f.t==='curve'){ const c=curveByN.get(+v); if(c) n.p[f.k]=c.id; else warn.push(`${n.p.Name}: curve ${v} not found.`); }
+    else if(f.t==='area'){ const a=byName.get(v); if(a) n.p[f.k]=a.id; else warn.push(`${n.p.Name}: area "${v}" not found.`); }
+    else if(f.t==='areas'){ n.p[f.k]=splitList(v).map(x=>byName.get(x)?.id).filter(Boolean); }
+    else if(f.t==='bleed'){ n.p[f.k]=v.split(':').map(r=>splitList(r)).filter(r=>r.length>=2).map(([ai,fl])=>({to:areaByN.get(+ai)?.id||'',flow:fl})).filter(r=>r.to); }
+  }
+  const usedFeat=new Set(), lineByName=new Map();
+  for(const l of lines){ const mp=l.map; const src=byName.get(mp.Source), dst=byName.get(mp.Destination);
+    if(!src||!dst||isFeat(src)||isFeat(dst)){ warn.push(`Line "${mp.Name}" has an unknown source or destination; kept as raw text.`); S.passthrough.push(`Line.${l.idx} = ${Object.entries(mp).map(([k,v])=>k+':'+v).join(' #')}${l.extra?' '+l.extra:''}`); continue; }
+    const feats=[], extraV=[];
+    for(const vn of splitList(mp.Valves)){ const f=byName.get(vn); if(f&&f.type==='Valve'&&!usedFeat.has(f.id)){feats.push(f);usedFeat.add(f.id);} else { extraV.push(vn); if(!f) warn.push(`Line "${mp.Name}": valve "${vn}" not defined.`); } }
+    if(mp.Fan){ const f=byName.get(mp.Fan); if(f&&f.type==='Fan'&&!usedFeat.has(f.id)){feats.push(f);usedFeat.add(f.id);} else warn.push(`Line "${mp.Name}": fan "${mp.Fan}" kept as extra key.`), l.extra+=` #Fan:${mp.Fan}`; }
+    let prevN=src, head=null; for(const f of [...feats,dst]){ const e={id:uid('e'),from:prevN.id,to:f.id,p:{}}; S.edges.push(e); if(!head) head=e; prevN=f; }
+    Object.assign(head.p,{Name:mp.Name||'',MaxFlow:mp.MaxFlow||'',Volume:mp.Volume||'',extraValves:extraV.join(', '),extra:l.extra.trim()});
+    if(mp.Name) lineByName.set(mp.Name,{head,src,dst}); }
+  for(const n of S.nodes){ if(!n._io) continue;
+    for(const [key,mode] of [['InputOnlyLines','in'],['OutputOnlyLines','out']]) for(const ln of splitList(n._io[key])){
+      const L_=lineByName.get(ln); if(!L_){ warn.push(`Junction ${n.p.Name}: line "${ln}" not found.`); continue; }
+      if(L_.dst===n) L_.head.p.dstJ=mode; else if(L_.src===n) L_.head.p.srcJ=mode; else warn.push(`Junction ${n.p.Name}: line "${ln}" does not touch it.`); }
+    delete n._io; }
+  if(!S.settings.Version) S.settings.Version='1';
+  if(layout && S.nodes.every(n=>layout[n.p.Name])){ S.nodes.forEach(n=>{ [n.x,n.y]=layout[n.p.Name]; }); }
+  else autoLayout();
+  return {warn};
+}
+
+/* ================================================================
+   AUTO LAYOUT — layered, left-to-right by flow
+   ================================================================ */
+function autoLayout(){
+  const nodes=S.nodes; if(!nodes.length) return; const nm=new Map(nodes.map(n=>[n.id,n]));
+  const out=new Map(nodes.map(n=>[n.id,[]])), inn=new Map(nodes.map(n=>[n.id,[]]));
+  S.edges.forEach(e=>{ if(nm.has(e.from)&&nm.has(e.to)&&e.from!==e.to){ out.get(e.from).push(e.to); inn.get(e.to).push(e.from);} });
+  const st=new Map(), back=new Set();
+  const order=[...nodes.filter(n=>SPEC[n.type].ins===0),...nodes.filter(n=>!inn.get(n.id).length),...nodes].map(n=>n.id);
+  const dfs=u=>{ st.set(u,1); for(const v of out.get(u)){ const s=st.get(v); if(s===1) back.add(u+'>'+v); else if(!s) dfs(v);} st.set(u,2); };
+  order.forEach(r=>{ if(!st.get(r)) dfs(r); });
+  const E=[]; S.edges.forEach(e=>{ if(!nm.has(e.from)||!nm.has(e.to)||e.from===e.to) return; E.push(back.has(e.from+'>'+e.to)?[e.to,e.from]:[e.from,e.to]); });
+  const rank=new Map(nodes.map(n=>[n.id,0])); const indeg=new Map(nodes.map(n=>[n.id,0])); E.forEach(([,b])=>indeg.set(b,indeg.get(b)+1));
+  const q=nodes.filter(n=>!indeg.get(n.id)).map(n=>n.id); const succ=new Map(nodes.map(n=>[n.id,[]])); E.forEach(([a,b])=>succ.get(a).push(b));
+  while(q.length){ const u=q.shift(); for(const v of succ.get(u)){ rank.set(v,Math.max(rank.get(v),rank.get(u)+1)); indeg.set(v,indeg.get(v)-1); if(!indeg.get(v)) q.push(v);} }
+  // pull sources right next to their first consumer
+  // pull nodes right toward their consumers (keeps ram-air / APU chains short)
+  const byRankDesc=[...nodes].sort((a,b)=>rank.get(b.id)-rank.get(a.id));
+  for(let it=0;it<3;it++) for(const n of byRankDesc){ const s=succ.get(n.id); if(!s.length) continue; const want=Math.min(...s.map(v=>rank.get(v)))-1; if(want>rank.get(n.id)) rank.set(n.id,want); }
+  // virtual nodes for long edges
+  const V=new Map(nodes.map(n=>[n.id,{id:n.id,h:GEO[n.type].h+footH(n),py:py(n),r:rank.get(n.id),pre:[],suc:[]}]));
+  let vk=0; for(const [a,b] of E){ let ra=rank.get(a), rb=rank.get(b), prev=a; for(let r=ra+1;r<rb;r++){ const id='v'+(vk++); V.set(id,{id,h:0,py:0,r,pre:[],suc:[]}); V.get(prev).suc.push(id); V.get(id).pre.push(prev); prev=id; } V.get(prev).suc.push(b); V.get(b).pre.push(prev); }
+  const maxR=Math.max(...[...V.values()].map(v=>v.r)); const layers=[...Array(maxR+1)].map(()=>[]);
+  [...V.values()].forEach(v=>layers[v.r].push(v));
+  const pos=new Map(); const setPos=()=>layers.forEach(l=>l.forEach((v,i)=>pos.set(v.id,i)));
+  setPos();
+  for(let it=0;it<8;it++){
+    const down=it%2===0; const rs=down?[...Array(maxR+1).keys()].slice(1):[...Array(maxR).keys()].reverse();
+    for(const r of rs){ const l=layers[r]; l.forEach(v=>{ const nb=down?v.pre:v.suc; v.b=nb.length?nb.reduce((s,x)=>s+pos.get(x),0)/nb.length:pos.get(v.id); }); l.sort((a,b)=>a.b-b.b); l.forEach((v,i)=>pos.set(v.id,i)); } }
+  // x per layer
+  const colW=layers.map(l=>Math.max(16,...l.map(v=>nm.has(v.id)?GEO[nm.get(v.id).type].w:16)));
+  const colX=[]; let x=0; layers.forEach((l,i)=>{ colX[i]=x; x+=colW[i]+(colW[i]<50?78:96); });
+  // y: stack then relax toward neighbours
+  const Y=new Map(); const GAP=30;
+  layers.forEach(l=>{ let y=0; l.forEach(v=>{ Y.set(v.id,y); y+=v.h+GAP+(v.h?0:-GAP+8); }); });
+  const cy=v=>Y.get(v.id)+v.py;
+  for(let it=0;it<10;it++){
+    const down=it%2===0; const rs=down?[...Array(maxR+1).keys()]:[...Array(maxR+1).keys()].reverse();
+    for(const r of rs){ const l=layers[r]; l.forEach(v=>{ const nb=[...(down?v.pre:v.suc),...(it>5?(down?v.suc:v.pre):[])].map(id=>V.get(id)); v.want=nb.length?nb.reduce((s,u)=>s+cy(u),0)/nb.length-v.py:Y.get(v.id); });
+      let last=-Infinity; l.forEach(v=>{ const y=Math.max(v.want,last); Y.set(v.id,y); last=y+(v.h?v.h+GAP:8); });
+      let shift=l.reduce((s,v)=>s+(v.want-Y.get(v.id)),0)/Math.max(1,l.length); if(shift<0) l.forEach(v=>Y.set(v.id,Y.get(v.id)+shift)); } }
+  const minY=Math.min(...nodes.map(n=>Y.get(n.id)));
+  nodes.forEach(n=>{ const v=V.get(n.id); const w=GEO[n.type].w; n.x=Math.round((colX[v.r]+(colW[v.r]-w)/2)/8)*8; n.y=Math.round((Y.get(n.id)-minY+(n.type==='Junction'?20:0))/8)*8; });
+}
+
+/* ================================================================
+   VALIDATION
+   ================================================================ */
+function validate(){
+  const out=[]; const E=(ref,msg)=>out.push({lvl:'err',ref,msg}), W=(ref,msg)=>out.push({lvl:'warn',ref,msg});
+  const isNum=v=>/^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(String(v).trim()), isInt=v=>/^\d+$/.test(String(v).trim());
+  const st=S.settings;
+  for(const f of SETTINGS){ const v=st[f.k]; if(blankv(v)){ if(f.req===true) E(null,`${f.k} is required.`); else if(f.req==='warn') W(null,`${f.k} is marked required by the SDK (System tab).`); } else if(f.t==='float'&&!isNum(v)) E(null,`${f.k} must be a number.`); }
+  const names=new Map(); const reg=(nm,ref)=>{ if(!nm) return; if(names.has(nm)) E(ref,`Name "${nm}" is used more than once. Lines reference components by name.`); else names.set(nm,ref); };
+  const by=t=>S.nodes.filter(n=>n.type===t);
+  for(const n of S.nodes){ const s=SPEC[n.type]; const nmv=n.p.Name;
+    if(blankv(nmv)) E(n.id,`A ${s.label} has no Name.`); else { if(/[#:,;=]/.test(nmv)) E(n.id,`"${nmv}": names cannot contain # : , ; =`); else if(/\s/.test(nmv)) W(n.id,`"${nmv}": avoid spaces in names.`); reg(nmv,n.id); }
+    for(const f of s.fields){ if(f.k==='Name') continue; const v=n.p[f.k];
+      const empty= f.t==='curve'?!S.curves.some(c=>c.id===v) : f.t==='bleed'||f.t==='areas'?!(v&&v.length) : f.t==='pid'?!(v&&v.some(x=>!blankv(x))) : blankv(v);
+      if(empty){ if(f.req===true) E(n.id,`${nmv||s.label}: ${f.k} is required.`); else if(f.req==='warn'&&f.t!=='bleed') W(n.id,`${nmv||s.label}: ${f.k} is marked required by the SDK.`); continue; }
+      if(f.t==='float'&&!isNum(v)) E(n.id,`${nmv}: ${f.k} "${v}" is not a number.`);
+      if(f.t==='int'&&!isInt(v)) E(n.id,`${nmv}: ${f.k} "${v}" must be a whole number.`);
+      if(f.t==='pid'&&v.some(x=>!blankv(x)&&!isNum(x))) E(n.id,`${nmv}: PID values must be numbers.`);
+      if(f.t==='bleed'&&v.some(r=>!isNum(r.flow))) E(n.id,`${nmv}: every bleed row needs a numeric flow.`); }
+    if(!isFeat(n) && !A.inE.get(n.id).length && !A.outE.get(n.id).length) W(n.id,`${nmv||s.label} is not connected to any line.`);
+  }
+  for(const c of A.chains){ if(c.orphan){ E(c.head.id,'A line segment starts at a valve or fan that is not fed by a component.'); continue; }
+    if(!c.dst) E(c.head.id,`Line ${c.name} ends at a valve or fan. Connect it on to a component.`);
+    if(c.feats.filter(f=>f.type==='Fan').length>1) E(c.head.id,`Line ${c.name} has more than one fan. A Line takes a single #Fan.`);
+    if(c.src&&c.src===c.dst) W(c.head.id,`Line ${c.name} starts and ends on the same component.`);
+    if(!blankv(c.head.p.MaxFlow)&&!isNum(c.head.p.MaxFlow)) E(c.head.id,`Line ${c.name}: MaxFlow must be a number.`);
+    if(!c.auto) reg(c.name,c.head.id); }
+  for(const n of S.nodes) if(isFeat(n)&&!A.inE.get(n.id).length) E(n.id,`${n.p.Name||'Valve'} is not on a line. Drop it onto a line or wire it inline.`);
+  for(const t of ['Crossbleed','HotAir']){ const v=by('Valve').filter(n=>n.p.Type===t); if(v.length>1) v.forEach(n=>E(n.id,`Only one ${t} valve is allowed per aircraft.`)); }
+  if(by('OutflowValve').length>1) by('OutflowValve').forEach(n=>E(n.id,'Only one Outflow valve is allowed per aircraft.'));
+  if(by('APU').length>1) by('APU').slice(1).forEach(n=>W(n.id,'Only APU.1 is simulated; further APUs are ignored.'));
+  const packs=by('Pack'), engs=by('Engine');
+  if(packs.length&&packs.length!==engs.length) W(packs[0].id,`${packs.length} pack(s) but ${engs.length} engine(s). The sim pairs packs and engines by index.`);
+  if(packs.length&&!by('MixerUnit').length) W(packs[0].id,'Packs are defined but there is no Mixer unit.');
+  const dto=packs.filter(p=>!blankv(p.p.DefaultTemperatureOutput)); if(dto.length&&dto.length<packs.length) packs.filter(p=>blankv(p.p.DefaultTemperatureOutput)).forEach(p=>E(p.id,`${p.p.Name}: DefaultTemperatureOutput is set on another pack, so it must be set here too.`));
+  const idxSeen=new Map(); engs.forEach(n=>{ const i=String(n.p.Index||'').trim(); if(!i) return; if(idxSeen.has(i)) W(n.id,`Engine index ${i} is used twice.`); idxSeen.set(i,1); });
+  by('Outlet').forEach(n=>{ if(n.p.Type==='Starter'&&blankv(n.p.Index)) E(n.id,`${n.p.Name}: a Starter outlet needs the engine Index.`); if(n.p.Type!=='Starter'&&!blankv(n.p.Index)) W(n.id,`${n.p.Name}: Index is only used by Starter outlets.`); if(n.p.Type==='Brakes') W(n.id,`${n.p.Name}: the SDK marks Brakes outlets as work-in-progress.`); });
+  by('Area').forEach(n=>{ if(!blankv(n.p.OpeningNames)&&!blankv(n.p.OpeningIndices)) E(n.id,`${n.p.Name}: use OpeningNames or OpeningIndices, not both.`);
+    const areas=by('Area'); if(areas.length>1){ const linked=(n.p.Bleed||[]).length||areas.some(m=>(m.p.Bleed||[]).some(r=>r.to===n.id)); if(!linked) W(n.id,`${n.p.Name}: no Bleed to neighbouring areas (SDK marks Bleed as required).`); } });
+  if((S.settings.Version==='1')) by('OutflowValve').forEach(n=>{ if(!blankv(n.p.Rate)) W(n.id,'Rate is ignored with Version 1. Use Version 2 or later.'); });
+  // managed valve placement
+  by('Valve').forEach(v=>{ if(!v.p.ManagedArea) return; const c=A.chains.find(c=>c.feats.includes(v)); if(!c||!c.dst) return;
+    const ok=c.dst.type==='Junction'&&A.chains.some(o=>o.dst===c.dst&&o.src?.type==='MixerUnit');
+    if(!ok) W(v.id,`${v.p.Name}: a temperature-managing valve should sit on the line into the junction that also receives Mixer unit air.`); });
+  // circuits
+  const circ=new Map(); S.nodes.forEach(n=>{ const f=SPEC[n.type].fields.find(x=>x.circ); if(!f||blankv(n.p.Circuit)) return; const k=String(n.p.Circuit).trim(); if(!circ.has(k)) circ.set(k,[]); circ.get(k).push({n,t:f.circ}); });
+  for(const [k,list] of circ){ const types=new Set(list.map(x=>x.t)); if(types.size>1) list.forEach(x=>E(x.n.id,`Circuit ${k} is shared by a ${[...types].map(t=>CIRC_TYPE[t]).join(' and a ')} consumer. Each needs its own circuit.`));
+    else if(list.length>1&&(list[0].t==='PACK'||list[0].t==='VALVE')) list.forEach(x=>E(x.n.id,`Circuit ${k} drives ${list.length} ${list[0].t==='PACK'?'packs':'valves'}. The SDK requires one circuit per ${list[0].t==='PACK'?'pack':'valve'}.`)); }
+  // curves
+  S.curves.forEach((c,i)=>{ if(c.points.length<2) W(null,`Curve ${i+1} has fewer than two points.`); if(c.points.some(p=>!isNum(p[0])||!isNum(p[1]))) E(null,`Curve ${i+1} has a non-numeric value.`); if(!S.nodes.some(n=>n.p.BleedTemperaturesCurve===c.id)) W(null,`Curve ${i+1} is not used by any engine or APU.`); });
+  return out;
+}
+
+/* ================================================================
+   PANEL
+   ================================================================ */
+const pane=$('#paneBody'); let issues=[];
+const symMini=(type,p={})=>{ const g=GEO[type]; const fake={type,p:Object.assign({Name:SPEC[type].label},p),x:0,y:0}; const pad=type==='Valve'||type==='Fan'?0:4;
+  return `<svg viewBox="${-pad} ${-pad} ${g.w+pad*2} ${g.h+pad*2}" aria-hidden="true">${SYM[type](fake)}</svg>`; };
+function fieldHTML(f,v,tgt,extra=''){
+  const id=`f_${tgt}_${f.k}`.replace(/[^\w]/g,'_');
+  const req=f.req===true?'<span class="req">required</span>':f.req==='warn'?'<span class="req" style="color:var(--warn)">SDK: required</span>':'';
+  const lab=`<label for="${id}"><span>${f.k}${f.unit?` <em>${f.unit}</em>`:''}</span>${req}</label>`;
+  const hint=f.hint?`<div class="hint">${esc(f.hint)}</div>`:'';
+  const da=`data-k="${f.k}" ${extra}`;
+  let ctl='';
+  switch(f.t){
+    case 'select': ctl=`<select id="${id}" ${da}>${f.opts.map(o=>`<option value="${o}" ${String(v??'')===o?'selected':''}>${esc(f.labels?.[o]??(o||'— none —'))}</option>`).join('')}</select>`; break;
+    case 'curve': ctl=`<div class="row"><select id="${id}" ${da} style="flex:1">${'<option value="">— choose —</option>'+S.curves.map((c,i)=>`<option value="${c.id}" ${v===c.id?'selected':''}>Curve ${i+1}: ${esc(c.points.map(p=>p.join(':')).join(', '))}</option>`).join('')}</select><button data-act="newCurve" data-k="${f.k}">New</button></div>`; break;
+    case 'area': ctl=`<select id="${id}" ${da}><option value="">— none —</option>${S.nodes.filter(n=>n.type==='Area').map(a=>`<option value="${a.id}" ${v===a.id?'selected':''}>${esc(a.p.Name)}</option>`).join('')}</select>`; break;
+    case 'areas': { const areas=S.nodes.filter(n=>n.type==='Area'); ctl=areas.length?`<div class="checks">${areas.map(a=>`<label><input type="checkbox" data-k="${f.k}" data-area="${a.id}" ${(v||[]).includes(a.id)?'checked':''}> ${esc(a.p.Name)}</label>`).join('')}</div>`:'<div class="mini">No areas yet.</div>'; break; }
+    case 'pid': ctl=`<div class="trip">${[0,1,2].map(i=>`<input ${da} data-i="${i}" inputmode="decimal" aria-label="${['P','I','D'][i]}" placeholder="${['P','I','D'][i]} ${f.def[i]}" value="${esc(v?.[i]??'')}">`).join('')}</div>`; break;
+    case 'bleed': { const areas=S.nodes.filter(n=>n.type==='Area'&&n.id!==tgt);
+      ctl=`<table class="tbl"><tr><th>Into area</th><th>Flow m³/s</th><th></th></tr>${(v||[]).map((r,i)=>`<tr><td><select data-k="Bleed" data-i="${i}" data-sub="to">${areas.map(a=>`<option value="${a.id}" ${r.to===a.id?'selected':''}>${esc(a.p.Name)}</option>`).join('')}</select></td><td><input data-k="Bleed" data-i="${i}" data-sub="flow" inputmode="decimal" value="${esc(r.flow)}"></td><td><button class="x" data-act="delBleed" data-i="${i}" aria-label="Remove">×</button></td></tr>`).join('')}</table>
+        ${areas.length?'<div class="row"><button data-act="addBleed">Add bleed</button></div>':'<div class="mini">Add another area to define bleed.</div>'}`; break; }
+    default: { const ph=f.def!==undefined?`default ${f.def}`:''; const im=f.t==='float'?'inputmode="decimal"':f.t==='int'?'inputmode="numeric"':'';
+      ctl=`<input id="${id}" ${da} ${im} placeholder="${esc(ph)}" value="${esc(v??'')}" spellcheck="false" autocomplete="off">`; }
+  }
+  return `<div class="fld">${lab}${ctl}${hint}</div>`;
+}
+function renderInspector(){
+  const ids=[...sel];
+  if(!ids.length){
+    const cnt=t=>S.nodes.filter(n=>n.type===t).length;
+    return `<div class="note">Drag a component from the palette onto the sheet, or click it to place it. Drag from a right-hand port to a left-hand port to draw a Line. Drop a Valve or Fan straight onto a line to put it inline.</div>
+      <div class="sect"><h3>Sheet</h3><table class="tbl">${['Engine','APU','RamAir','Pack','MixerUnit','Area','Junction','Valve','OutflowValve','Outlet'].map(t=>`<tr><td>${SPEC[t].label}</td><td>${cnt(t)}</td></tr>`).join('')}<tr><td>Lines</td><td>${A.chains.filter(c=>!c.orphan).length}</td></tr></table></div>
+      <div class="sect"><h3>Symbols</h3><div class="note">Drawn to ANSI/ASME Y32.10 fluid-power conventions: open triangles for pneumatic flow, diamonds for heat exchangers (pack = cooler, deice = heater), circles with triangles for compressors and air motors, bow-tie two-way valves with motor (M) or diaphragm actuators, filled bow-tie for normally-closed crossbleed, ")(" for a flow restriction (MaxFlow), ball-and-seat checks for one-way junction lines, dash-dot enclosures for areas.</div></div>`; }
+  if(ids.length>1) return `<div class="ihead"><div><h2>${ids.length} items selected</h2><p>Drag to move them together.</p></div></div><div class="row"><button data-act="dup">Duplicate</button><button data-act="del">Delete</button></div>`;
+  const id=ids[0]; const n=A.nm.get(id);
+  if(n){ const s=SPEC[n.type]; let h=`<div class="ihead">${symMini(n.type,n.p)}<div><h2>${s.label}</h2><p>${esc(s.desc)}</p><p class="mini">${s.cfg}.N${n.type==='OutflowValve'?' · #Type:Outflow':''}</p></div></div>`;
+    h+=`<div class="fields">${s.fields.map(f=>fieldHTML(f,n.p[f.k],n.id)).join('')}`;
+    if(n.type==='Junction') h+=junctionModes(n);
+    if(isFeat(n)){ const c=A.chains.find(c=>c.feats.includes(n)); h+=`<div class="fld"><label><span>On line</span></label><div class="mini">${c?esc(c.name):'not on a line'}</div>${c?`<div class="row"><button data-act="selLine" data-e="${c.head.id}">Select line</button></div>`:''}</div>`; }
+    h+=fieldHTML(F('extra','str',{hint:'Extra #Key:Value pairs written verbatim (e.g. #WearAndTearCollision:GlobalDamage).'}),n.extra,n.id,'data-x="1"')+'</div>';
+    h+=`<div class="row"><button data-act="dup">Duplicate</button><button data-act="del">Delete</button></div>`; return h; }
+  const e=edgeById(id); if(!e) return '';
+  const c=A.edgeChain.get(e.id); const hp=c.head.p;
+  let h=`<div class="ihead"><svg viewBox="0 0 64 48" aria-hidden="true"><line class="ink" x1="2" y1="24" x2="62" y2="24"/><path class="fp" d="M27 19L37 24L27 29Z"/></svg><div><h2>Line</h2><p>${esc(c.src?.p.Name||'?')} → ${esc(c.dst?.p.Name||'?')}</p><p class="mini">Line.N · ${esc(c.name)}</p></div></div><div class="fields">`;
+  h+=LINE_FIELDS.map(f=>fieldHTML(f.k==='Name'?Object.assign({},f,{def:undefined}):f,hp[f.k],c.head.id,'data-line="1"')).join('').replace(`placeholder=""`,`placeholder="${esc(c.auto?c.name:'')}"`);
+  h+=`<div class="fld"><label><span>Inline features</span></label>${c.feats.length?`<div class="row">${c.feats.map(f=>`<button data-act="selNode" data-n="${f.id}">${esc(f.p.Name)}</button>`).join('')}</div>`:'<div class="mini">None. Insert a valve or fan below, or drop one from the palette onto the line.</div>'}</div>`;
+  h+=fieldHTML(F('extraValves','list',{hint:'Valve names already used on another line (the sheet draws each valve once).'}),hp.extraValves,c.head.id,'data-line="1"');
+  h+=fieldHTML(F('extra','str',{hint:'Extra #Key:Value pairs written verbatim.'}),hp.extra,c.head.id,'data-line="1"');
+  h+=`</div><div class="row"><button data-act="insValve" data-e="${e.id}">Insert valve</button><button data-act="insFan" data-e="${e.id}">Insert fan</button><button data-act="reverse" data-e="${e.id}">Reverse</button>${c.auto?'':`<button data-act="autoName" data-e="${c.head.id}">Auto name</button>`}<button data-act="delLine" data-e="${e.id}">Delete line</button></div>`;
+  return h;
+}
+function junctionModes(n){
+  const touching=A.chains.filter(c=>!c.orphan&&(c.src===n||c.dst===n));
+  if(!touching.length) return '';
+  return `<div class="fld"><label><span>Line directions</span></label><table class="tbl">${touching.map(c=>{ const end=c.src===n?'srcJ':'dstJ'; const v=c.head.p[end]||'';
+    return `<tr><td style="word-break:break-all">${esc(c.name)}</td><td style="width:104px"><select data-k="${end}" data-line="1" data-target="${c.head.id}"><option value="" ${!v?'selected':''}>Two-way</option><option value="in" ${v==='in'?'selected':''}>Input only</option><option value="out" ${v==='out'?'selected':''}>Output only</option></select></td></tr>`; }).join('')}</table>
+    <div class="row"><button data-act="jFromWiring">Set from wiring</button><button data-act="jClear">All two-way</button></div><div class="hint">Written as InputOnlyLines / OutputOnlyLines. Drawn as a check valve next to the junction.</div></div>`;
+}
+function renderSystem(){
+  let h=`<div class="sect"><h3>Section parameters</h3><div class="fields">${SETTINGS.map(f=>fieldHTML(f,S.settings[f.k],'settings','data-set="1"')).join('')}</div></div>`;
+  h+=`<div class="sect"><h3>Bleed temperature curves</h3><div class="note" style="margin-bottom:8px">The SDK table lists pairs as temp:rpm, while its examples read as rpm:temp (0:200, 100:250). Pairs are written in the column order below.</div>`;
+  S.curves.forEach((c,ci)=>{ h+=`<div class="fld" style="margin-bottom:10px"><label><span>Curve.${ci+1}</span><span class="mini">${S.nodes.filter(n=>n.p.BleedTemperaturesCurve===c.id).map(n=>esc(n.p.Name)).join(', ')||'unused'}</span></label>
+    <div class="row" style="align-items:flex-start;flex-wrap:nowrap"><table class="tbl" style="flex:1"><tr><th>N / RPM %</th><th>Bleed °C</th><th></th></tr>${c.points.map((p,i)=>`<tr><td><input data-curve="${c.id}" data-i="${i}" data-j="0" inputmode="decimal" value="${esc(p[0])}" aria-label="RPM"></td><td><input data-curve="${c.id}" data-i="${i}" data-j="1" inputmode="decimal" value="${esc(p[1])}" aria-label="Temperature"></td><td><button class="x" data-act="delPt" data-c="${c.id}" data-i="${i}" aria-label="Remove point">×</button></td></tr>`).join('')}</table>${curveSpark(c)}</div>
+    <div class="row"><button data-act="addPt" data-c="${c.id}">Add point</button><button data-act="delCurve" data-c="${c.id}">Delete curve</button></div></div>`; });
+  h+=`<div class="row"><button data-act="newCurve">New curve</button></div></div>`;
+  h+=`<div class="sect"><h3>Lines</h3><div class="row"><button data-act="allAuto">Rename all lines SourceToDestination</button></div></div>`;
+  if(S.passthrough.length) h+=`<div class="sect"><h3>Kept from import</h3><pre class="cfgout" style="min-height:0">${esc(S.passthrough.join('\n'))}</pre></div>`;
+  return h;
+}
+function curveSpark(c){ const pts=c.points.map(p=>[+p[0],+p[1]]).filter(p=>isFinite(p[0])&&isFinite(p[1])); if(pts.length<2) return '';
+  const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]); const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  const W=92,H=56,sx=x=>6+(x-x0)/((x1-x0)||1)*(W-12), sy=y=>H-14-(y-y0)/((y1-y0)||1)*(H-22);
+  const d=pts.slice().sort((a,b)=>a[0]-b[0]).map((p,i)=>`${i?'L':'M'}${sx(p[0]).toFixed(1)} ${sy(p[1]).toFixed(1)}`).join('');
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="flex:none" aria-hidden="true"><path d="M6 ${H-14}H${W-6}" stroke="var(--line)" fill="none"/><path d="${d}" stroke="var(--bleed)" stroke-width="1.8" fill="none"/>${pts.map(p=>`<circle cx="${sx(p[0])}" cy="${sy(p[1])}" r="2.2" fill="var(--bleed)"/>`).join('')}<text x="6" y="${H-2}" style="font:9px var(--f-mono);fill:var(--muted)">${y0}–${y1}°C</text></svg>`; }
+let cfgOpt={header:true,layout:true,elec:false};
+try{ Object.assign(cfgOpt,JSON.parse(localStorage.getItem('bleedline.opts')||'{}')); }catch(e){}
+function hl(text){ return esc(text).split('\n').map(l=>{ if(/^\s*;/.test(l)) return `<span class="c">${l}</span>`; if(/^\[/.test(l)) return `<span class="s">${l}</span>`;
+  const m=l.match(/^([\w.]+)( = )(.*)$/); if(!m) return l; return `<span class="k">${m[1]}</span>${m[2]}${m[3].replace(/(#?)(\w+):/g,(s,h,k)=>`${h}<span class="c">${k}:</span>`)}`; }).join('\n'); }
+function renderCfgTab(){
+  const t=buildCfg(cfgOpt);
+  return `<div class="checks row"><label><input type="checkbox" data-opt="header" ${cfgOpt.header?'checked':''}> Section header</label><label><input type="checkbox" data-opt="layout" ${cfgOpt.layout?'checked':''}> Layout comment</label><label><input type="checkbox" data-opt="elec" ${cfgOpt.elec?'checked':''}> [ELECTRICAL] circuit stubs</label></div>
+  <pre class="cfgout" id="cfgPre" tabindex="0">${hl(t)}</pre>
+  <div class="row"><button class="pri" data-act="copy">Copy</button><button data-act="download">Download</button><span class="mini">${issues.filter(i=>i.lvl==='err').length?'Has errors — see Checks.':''}</span></div>
+  <div class="note">The layout comment is a single ; line the sim ignores. Keep it and re-import the section later to get the same sheet back.</div>`; }
+function renderChecks(){
+  if(!issues.length) return `<div class="note">No problems found against the SDK rules Bleedline knows about. Test in the sim with the DevMode ECS / Pneumatic debug window.</div>`;
+  return issues.map((x,i)=>`<button class="issue ${x.lvl}" data-issue="${i}"><b>${x.lvl==='err'?'Error':'Warn'}</b><span>${esc(x.msg)}</span></button>`).join('');
+}
+function renderPanel(){
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===tab)));
+  pane.innerHTML=`<div class="pane">${tab==='inspect'?renderInspector():tab==='system'?renderSystem():tab==='cfg'?renderCfgTab():renderChecks()}</div>`;
+}
+function renderBadge(){ const e=issues.filter(i=>i.lvl==='err').length, w=issues.length-e; const b=$('#chkBadge'); b.textContent=e||w||'✓'; b.className='badge'+(e?'':w?' w':' ok'); }
+function refresh(kind){
+  A=analyze(); issues=validate(); issueRefs=new Set(issues.filter(i=>i.lvl==='err'&&i.ref).map(i=>i.ref));
+  renderCanvas(); renderBadge();
+  if(kind==='all') renderPanel();
+  else if(tab==='cfg'){ const p=$('#cfgPre'); if(p) p.innerHTML=hl(buildCfg(cfgOpt)); }
+  else if(tab==='checks') renderPanel();
+}
+
+/* ================================================================
+   PANEL EVENTS
+   ================================================================ */
+let pending=null;
+pane.addEventListener('focusin',ev=>{ if(ev.target.matches('input,select,textarea')) pending=snap(); });
+pane.addEventListener('change',ev=>{ const t=ev.target;
+  if(t.dataset.opt){ cfgOpt[t.dataset.opt]=t.checked; try{localStorage.setItem('bleedline.opts',JSON.stringify(cfgOpt));}catch(e){} renderPanel(); return; }
+  if(t.matches('select')||t.type==='checkbox'){ if(!pending) pending=snap(); applyField(t); }
+  if(pending){ commit(pending); pending=null; }
+  if(t.matches('select')||t.type==='checkbox'||t.dataset.k==='Name') refresh('all'); else refresh('live');
+});
+pane.addEventListener('input',ev=>{ const t=ev.target; if(t.matches('select')||t.type==='checkbox'||t.dataset.opt) return; applyField(t); refresh('live'); save(); });
+function applyField(t){
+  if(t.dataset.curve){ const c=S.curves.find(c=>c.id===t.dataset.curve); if(c) c.points[+t.dataset.i][+t.dataset.j]=t.value; return; }
+  const k=t.dataset.k; if(!k) return;
+  if(t.dataset.set){ S.settings[k]=t.value; return; }
+  let obj;
+  if(t.dataset.line){ const e=edgeById(t.dataset.target||[...sel][0]); if(!e) return; obj=A.edgeChain.get(e.id).head; obj.p[k]=t.value; return; }
+  const n=nodeById([...sel][0]); if(!n) return;
+  if(t.dataset.x){ n.extra=t.value; return; }
+  const f=SPEC[n.type].fields.find(f=>f.k===k);
+  if(f?.t==='pid'){ n.p[k]=n.p[k]||['','','']; n.p[k][+t.dataset.i]=t.value; }
+  else if(f?.t==='areas'){ const a=new Set(n.p[k]||[]); t.checked?a.add(t.dataset.area):a.delete(t.dataset.area); n.p[k]=[...a]; }
+  else if(f?.t==='bleed'){ n.p.Bleed[+t.dataset.i][t.dataset.sub]=t.value; }
+  else n.p[k]=t.value;
+}
+pane.addEventListener('click',ev=>{
+  const iss=ev.target.closest('[data-issue]'); if(iss){ const x=issues[+iss.dataset.issue]; if(x.ref){ sel=new Set([x.ref]); focusOn(x.ref); tab='inspect'; } else tab='system'; refresh('all'); return; }
+  const b=ev.target.closest('[data-act]'); if(!b) return; const act=b.dataset.act; const n=nodeById([...sel][0]);
+  switch(act){
+    case 'copy': copyCfg(); break;
+    case 'download': downloadCfg(); break;
+    case 'del': mutate(()=>deleteSel()); break;
+    case 'dup': mutate(()=>duplicateSel()); break;
+    case 'newCurve': mutate(()=>{ const c={id:uid('c'),points:[['0','150'],['100','220']]}; S.curves.push(c); if(b.dataset.k&&n) n.p[b.dataset.k]=c.id; }); break;
+    case 'addPt': mutate(()=>{ S.curves.find(c=>c.id===b.dataset.c).points.push(['','']); }); break;
+    case 'delPt': mutate(()=>{ S.curves.find(c=>c.id===b.dataset.c).points.splice(+b.dataset.i,1); }); break;
+    case 'delCurve': mutate(()=>{ S.curves=S.curves.filter(c=>c.id!==b.dataset.c); S.nodes.forEach(n=>{ if(n.p.BleedTemperaturesCurve===b.dataset.c) n.p.BleedTemperaturesCurve=''; }); }); break;
+    case 'addBleed': mutate(()=>{ const other=S.nodes.find(a=>a.type==='Area'&&a.id!==n.id&&!(n.p.Bleed||[]).some(r=>r.to===a.id))||S.nodes.find(a=>a.type==='Area'&&a.id!==n.id); (n.p.Bleed=n.p.Bleed||[]).push({to:other.id,flow:'0.1'}); }); break;
+    case 'delBleed': mutate(()=>n.p.Bleed.splice(+b.dataset.i,1)); break;
+    case 'selLine': sel=new Set([b.dataset.e]); refresh('all'); break;
+    case 'selNode': sel=new Set([b.dataset.n]); refresh('all'); break;
+    case 'insValve': case 'insFan': mutate(()=>{ const e=edgeById(b.dataset.e); const pts=edgePoints(e); const ls=longestSeg(pts); const a=pts[ls.i],c=pts[ls.i+1]; splitEdge(e,act==='insValve'?'Valve':'Fan',{x:(a.x+c.x)/2,y:(a.y+c.y)/2}); }); break;
+    case 'reverse': mutate(()=>reverseChain(edgeById(b.dataset.e))); break;
+    case 'autoName': mutate(()=>{ edgeById(b.dataset.e).p.Name=''; }); break;
+    case 'allAuto': mutate(()=>{ A.chains.forEach(c=>c.head.p.Name=''); }); toast('All lines renamed SourceToDestination'); break;
+    case 'delLine': mutate(()=>{ const c=A.edgeChain.get(b.dataset.e); deleteChain(c); sel.clear(); }); break;
+    case 'jFromWiring': mutate(()=>{ A.chains.forEach(c=>{ if(c.src===n) c.head.p.srcJ='out'; if(c.dst===n) c.head.p.dstJ='in'; }); }); break;
+    case 'jClear': mutate(()=>{ A.chains.forEach(c=>{ if(c.src===n) c.head.p.srcJ=''; if(c.dst===n) c.head.p.dstJ=''; }); }); break;
+  }
+});
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{ tab=b.dataset.tab; renderPanel(); }));
+
+/* ================================================================
+   GRAPH OPERATIONS
+   ================================================================ */
+function uniqueName(base){ const used=new Set([...S.nodes.map(n=>n.p.Name),...S.edges.map(e=>e.p.Name)].filter(Boolean)); let i=1,nm=base+i; while(used.has(nm)) nm=base+(++i); return nm; }
+const BASENAME={Engine:'Engine',APU:'APU',RamAir:'RamAir',ExternalUnit:'AirStartUnit',Compressor:'Compressor',Pack:'Pack',MixerUnit:'MixerUnit',Area:'Area',Outlet:'Outlet',OutflowValve:'OutflowValve',Junction:'Junction',Valve:'Valve',Fan:'Fan'};
+function addNode(type,cx,cy){
+  const g=GEO[type]; const n={id:uid('n'),type,x:Math.round((cx-g.w/2)/8)*8,y:Math.round((cy-py({type}))/8)*8,p:{Name:uniqueName(BASENAME[type])},extra:''};
+  if(type==='Engine') n.p.Index=String(S.nodes.filter(x=>x.type==='Engine').length+1);
+  if(type==='Engine'||type==='APU'){ if(!S.curves.length) S.curves.push({id:uid('c'),points:[['0','200'],['100','250']]}); n.p.BleedTemperaturesCurve=S.curves[0].id; n.p.OutputFlow='3.0'; }
+  if(type==='Area'){ n.p.Volume='10'; n.p.AmbientBleedStaticFlow='0.02'; n.p.Bleed=[]; }
+  if(type==='Pack'){ n.p.TypicalFlow='3.0'; }
+  if(type==='ExternalUnit') n.p.InteractivePointName='ASU';
+  S.nodes.push(n); return n;
+}
+function splitEdge(e,type,at){
+  const n=addNode(type,at.x,at.y); const e2={id:uid('e'),from:n.id,to:e.to,p:{}}; e.to=n.id; S.edges.push(e2); sel=new Set([n.id]); return n;
+}
+function cleanRefs(id){ S.nodes.forEach(n=>{ if(n.p.ManagedArea===id) n.p.ManagedArea=''; if(n.p.ManagedAreas) n.p.ManagedAreas=n.p.ManagedAreas.filter(x=>x!==id); if(n.p.Bleed) n.p.Bleed=n.p.Bleed.filter(r=>r.to!==id); }); }
+function deleteNode(n){
+  const ins=S.edges.filter(e=>e.to===n.id), outs=S.edges.filter(e=>e.from===n.id);
+  if(isFeat(n)&&ins.length===1&&outs.length===1){ ins[0].to=outs[0].to; S.edges=S.edges.filter(e=>e!==outs[0]); }
+  else S.edges=S.edges.filter(e=>e.from!==n.id&&e.to!==n.id);
+  S.nodes=S.nodes.filter(x=>x!==n); cleanRefs(n.id);
+}
+function deleteChain(c){ const feats=new Set(c.feats.map(f=>f.id)); S.edges=S.edges.filter(e=>!c.edges.includes(e)); S.nodes=S.nodes.filter(n=>!feats.has(n.id)); }
+function deleteSel(){
+  for(const id of [...sel]){ const n=nodeById(id); if(n){ deleteNode(n); continue; } const e=edgeById(id); if(e){ A=analyze(); const c=A.edgeChain.get(e.id); if(c) deleteChain(c); } }
+  sel.clear();
+}
+function duplicateSel(){
+  const map=new Map(); const nodes=[...sel].map(nodeById).filter(Boolean); if(!nodes.length) return;
+  for(const n of nodes){ const c=JSON.parse(JSON.stringify(n)); c.id=uid('n'); c.x+=32; c.y+=32; c.p.Name=uniqueName((n.p.Name||BASENAME[n.type]).replace(/\d+$/,'')); S.nodes.push(c); map.set(n.id,c.id); }
+  S.edges.filter(e=>map.has(e.from)&&map.has(e.to)).forEach(e=>S.edges.push({id:uid('e'),from:map.get(e.from),to:map.get(e.to),p:Object.assign({},e.p,{Name:''})}));
+  sel=new Set(map.values());
+}
+function reverseChain(e){ const c=A.edgeChain.get(e.id); if(!c.src||!c.dst){ toast('Finish the line before reversing it'); return; }
+  if(!SPEC[c.src.type].ins||!SPEC[c.dst.type].outs){ toast(`${SPEC[c.dst.type].outs?SPEC[c.src.type].label:SPEC[c.dst.type].label} cannot be on that end of a line`); return; }
+  const hp=c.head.p; c.edges.forEach(x=>{ [x.from,x.to]=[x.to,x.from]; x.p={}; }); const nh=c.edges[c.edges.length-1]; nh.p=Object.assign({},hp,{srcJ:hp.dstJ||'',dstJ:hp.srcJ||''});
+}
+function canConnect(a,b){
+  if(!a||!b||a===b) return 'Pick two different components';
+  if(!SPEC[a.type].outs) return `${SPEC[a.type].label} has no outlet port`;
+  if(!SPEC[b.type].ins) return `${SPEC[b.type].label} has no inlet port`;
+  if(isFeat(a)&&S.edges.some(e=>e.from===a.id)) return `${a.p.Name} already has an outgoing line`;
+  if(isFeat(b)&&S.edges.some(e=>e.to===b.id)) return `${b.p.Name} already has an incoming line`;
+  if(S.edges.some(e=>e.from===a.id&&e.to===b.id)) return 'Those two are already connected';
+  return '';
+}
+function focusOn(id){ const n=nodeById(id)||(()=>{ const e=edgeById(id); return e&&nodeById(e.from); })(); if(!n) return;
+  const r=svg.getBoundingClientRect(); view.x=r.width/2-(n.x+GEO[n.type].w/2)*view.k; view.y=r.height/2-(n.y+GEO[n.type].h/2)*view.k; }
+function fit(){ if(!S.nodes.length){ view={x:40,y:40,k:1}; return; } const r=svg.getBoundingClientRect();
+  const x0=Math.min(...S.nodes.map(n=>n.x))-30, y0=Math.min(...S.nodes.map(n=>n.y))-40, x1=Math.max(...S.nodes.map(n=>n.x+GEO[n.type].w))+30, y1=Math.max(...S.nodes.map(n=>n.y+GEO[n.type].h+footH(n)))+50;
+  const k=Math.max(0.2,Math.min(1.4,Math.min(r.width/(x1-x0),(r.height-30)/(y1-y0)))); view={k,x:(r.width-(x1-x0)*k)/2-x0*k,y:(r.height-30-(y1-y0)*k)/2-y0*k}; }
+
+/* ================================================================
+   CANVAS INTERACTION
+   ================================================================ */
+let drag=null;
+const toWorld=ev=>{ const r=svg.getBoundingClientRect(); return {x:(ev.clientX-r.left-view.x)/view.k,y:(ev.clientY-r.top-view.y)/view.k}; };
+svg.addEventListener('pointerdown',ev=>{
+  if(ev.button===2) return; const w=toWorld(ev); const t=ev.target;
+  const port=t.closest('.port'), nEl=t.closest('.node'), eEl=t.closest('.edge');
+  svg.setPointerCapture(ev.pointerId);
+  if(ev.button===1){ drag={mode:'pan',sx:ev.clientX,sy:ev.clientY,vx:view.x,vy:view.y}; return; }
+  if(port&&nEl){ drag={mode:'link',from:nEl.dataset.id,side:port.dataset.port,w}; return; }
+  if(nEl){ const id=nEl.dataset.id; if(ev.shiftKey){ sel.has(id)?sel.delete(id):sel.add(id); } else if(!sel.has(id)) sel=new Set([id]);
+    drag={mode:'move',start:w,orig:[...sel].map(nodeById).filter(Boolean).map(n=>[n,n.x,n.y]),before:snap(),moved:false}; refresh('all'); return; }
+  if(eEl){ const id=eEl.dataset.id; if(ev.shiftKey) sel.add(id); else sel=new Set([id]); tab='inspect'; refresh('all'); drag=null; return; }
+  if(ev.shiftKey){ drag={mode:'box',start:w}; return; }
+  drag={mode:'pan',sx:ev.clientX,sy:ev.clientY,vx:view.x,vy:view.y,moved:false};
+});
+svg.addEventListener('pointermove',ev=>{
+  if(!drag) return; const w=toWorld(ev);
+  if(drag.mode==='pan'){ const dx=ev.clientX-drag.sx, dy=ev.clientY-drag.sy; if(Math.abs(dx)+Math.abs(dy)>3) drag.moved=true; view.x=drag.vx+dx; view.y=drag.vy+dy; renderCanvas(); return; }
+  if(drag.mode==='move'){ const dx=w.x-drag.start.x, dy=w.y-drag.start.y; if(Math.abs(dx)+Math.abs(dy)>2) drag.moved=true;
+    drag.orig.forEach(([n,x,y])=>{ n.x=Math.round((x+dx)/8)*8; n.y=Math.round((y+dy)/8)*8; }); A=analyze(); renderCanvas(); return; }
+  if(drag.mode==='link'){ const n=nodeById(drag.from); const p=portPos(n,drag.side); lO.innerHTML=`<path class="ghost" d="M${p.x} ${p.y}L${w.x} ${w.y}"/>`;
+    document.querySelectorAll('.port.hot').forEach(x=>x.classList.remove('hot')); const el=document.elementFromPoint(ev.clientX,ev.clientY); const tp=el?.closest('.port'); if(tp) tp.classList.add('hot'); return; }
+  if(drag.mode==='box'){ const a=drag.start; lO.innerHTML=`<rect class="marquee" x="${Math.min(a.x,w.x)}" y="${Math.min(a.y,w.y)}" width="${Math.abs(w.x-a.x)}" height="${Math.abs(w.y-a.y)}"/>`; drag.end=w; }
+});
+svg.addEventListener('pointerup',ev=>{
+  if(!drag) return; const d=drag; drag=null; lO.innerHTML='';
+  if(d.mode==='pan'&&!d.moved&&ev.button!==1){ if(sel.size){ sel.clear(); refresh('all'); } return; }
+  if(d.mode==='move'){ if(d.moved){ commit(d.before); refresh('all'); } return; }
+  if(d.mode==='box'&&d.end){ const x0=Math.min(d.start.x,d.end.x),x1=Math.max(d.start.x,d.end.x),y0=Math.min(d.start.y,d.end.y),y1=Math.max(d.start.y,d.end.y);
+    S.nodes.forEach(n=>{ const g=GEO[n.type]; if(n.x<x1&&n.x+g.w>x0&&n.y<y1&&n.y+g.h>y0) sel.add(n.id); }); refresh('all'); return; }
+  if(d.mode==='link'){ const el=document.elementFromPoint(ev.clientX,ev.clientY); const tn=el?.closest('.node'); if(!tn) return;
+    const other=nodeById(tn.dataset.id), me=nodeById(d.from); const [a,b]=d.side==='out'?[me,other]:[other,me];
+    const why=canConnect(a,b); if(why){ if(other!==me) toast(why); return; }
+    mutate(()=>{ const e={id:uid('e'),from:a.id,to:b.id,p:{}}; S.edges.push(e); sel=new Set([e.id]); }); }
+});
+svg.addEventListener('dblclick',ev=>{ const nEl=ev.target.closest('.node'); if(nEl){ sel=new Set([nEl.dataset.id]); tab='inspect'; refresh('all'); const i=pane.querySelector('input[data-k="Name"]'); if(i){ i.focus(); i.select(); } } });
+svg.addEventListener('wheel',ev=>{ ev.preventDefault(); const r=svg.getBoundingClientRect(); const mx=ev.clientX-r.left,my=ev.clientY-r.top;
+  const k=Math.max(0.2,Math.min(3,view.k*Math.exp(-ev.deltaY*0.0015))); view.x=mx-(mx-view.x)*k/view.k; view.y=my-(my-view.y)*k/view.k; view.k=k; renderCanvas(); },{passive:false});
+svg.addEventListener('contextmenu',ev=>ev.preventDefault());
+const zoomBy=f=>{ const r=svg.getBoundingClientRect(); const mx=r.width/2,my=r.height/2; const k=Math.max(0.2,Math.min(3,view.k*f)); view.x=mx-(mx-view.x)*k/view.k; view.y=my-(my-view.y)*k/view.k; view.k=k; renderCanvas(); };
+$('#zIn').onclick=()=>zoomBy(1.2); $('#zOut').onclick=()=>zoomBy(1/1.2); $('#zFit').onclick=()=>{ fit(); renderCanvas(); };
+
+// palette
+const pal=$('#palette');
+pal.innerHTML=GROUPS.map(g=>`<div class="pgroup"><h3>${g}</h3><div class="pitems">${Object.keys(SPEC).filter(t=>SPEC[t].group===g).map(t=>`<div class="pitem" draggable="true" data-type="${t}" role="button" tabindex="0" title="${esc(SPEC[t].desc)}">${symMini(t,{Name:''})}${SPEC[t].label}</div>`).join('')}</div></div>`).join('')
+ +`<div class="pgroup help"><h3>Air streams</h3><div class="legend"><span><i style="border-color:var(--bleed)"></i>Hot bleed</span><span><i style="border-color:var(--cond)"></i>Conditioned</span><span><i style="border-color:var(--ram)"></i>Ram air</span><span><i style="border-color:var(--ret)"></i>Recirculation</span></div></div>
+  <div class="pgroup help"><h3>Keys</h3><div class="kbd">drag bg: pan · wheel: zoom<br>shift+drag: box select<br>Del: delete · Ctrl+D: duplicate<br>Ctrl+Z / Ctrl+Y · F: fit<br>dbl-click: rename</div></div>`;
+let placeCount=0;
+const placeAtCenter=type=>{ const r=svg.getBoundingClientRect(); const off=(placeCount++%6)*24; mutate(()=>{ const n=addNode(type,(r.width/2-view.x)/view.k+off,(r.height/2-view.y)/view.k+off); sel=new Set([n.id]); tab='inspect'; }); };
+pal.addEventListener('click',ev=>{ const it=ev.target.closest('.pitem'); if(it) placeAtCenter(it.dataset.type); });
+pal.addEventListener('keydown',ev=>{ const it=ev.target.closest('.pitem'); if(it&&(ev.key==='Enter'||ev.key===' ')){ ev.preventDefault(); placeAtCenter(it.dataset.type); } });
+pal.addEventListener('dragstart',ev=>{ const it=ev.target.closest('.pitem'); if(it){ ev.dataTransfer.setData('text/plain',it.dataset.type); ev.dataTransfer.effectAllowed='copy'; } });
+const stage=$('#stage');
+stage.addEventListener('dragover',ev=>{ ev.preventDefault(); ev.dataTransfer.dropEffect='copy'; });
+stage.addEventListener('drop',ev=>{ ev.preventDefault(); const type=ev.dataTransfer.getData('text/plain'); if(!SPEC[type]) return; const w=toWorld(ev);
+  const eEl=document.elementFromPoint(ev.clientX,ev.clientY)?.closest('.edge');
+  mutate(()=>{ if(eEl&&SPEC[type].feat){ splitEdge(edgeById(eEl.dataset.id),type,w); toast(`${SPEC[type].label} inserted on line`); } else { const n=addNode(type,w.x,w.y); sel=new Set([n.id]); } tab='inspect'; }); });
+
+// keyboard
+window.addEventListener('keydown',ev=>{
+  if(ev.target.closest('input,textarea,select')||!$('#mImport').hidden) return;
+  const k=ev.key.toLowerCase(), mod=ev.ctrlKey||ev.metaKey;
+  if(mod&&k==='z'&&!ev.shiftKey){ ev.preventDefault(); undo(); }
+  else if(mod&&(k==='y'||(k==='z'&&ev.shiftKey))){ ev.preventDefault(); redo(); }
+  else if(mod&&k==='d'){ ev.preventDefault(); if(sel.size) mutate(duplicateSel); }
+  else if(mod&&k==='a'){ ev.preventDefault(); sel=new Set(S.nodes.map(n=>n.id)); refresh('all'); }
+  else if(k==='delete'||k==='backspace'){ if(sel.size){ ev.preventDefault(); mutate(deleteSel); } }
+  else if(k==='f'&&!mod){ fit(); renderCanvas(); }
+  else if(k==='escape'){ sel.clear(); refresh('all'); }
+});
+
+/* ================================================================
+   TOP BAR, IMPORT/EXPORT
+   ================================================================ */
+let toastT; function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('on'),2200); }
+async function copyCfg(){ const t=buildCfg(cfgOpt); try{ await navigator.clipboard.writeText(t); toast('Copied [PNEUMATIC_SYSTEM_EX1] to the clipboard'); }
+  catch(e){ tab='cfg'; renderPanel(); const p=$('#cfgPre'); const r=document.createRange(); r.selectNodeContents(p); const s=getSelection(); s.removeAllRanges(); s.addRange(r); toast('Clipboard blocked — text selected, press Ctrl+C'); } }
+let dl=null; if(window.claude?.use) window.claude.use('downloads').then(d=>{dl=d;}).catch(()=>{});
+async function downloadCfg(){
+  if(dl){ try{ await dl.save({filename:'pneumatic_system_ex1.txt',data:buildCfg(cfgOpt)}); toast('Saved as .txt — rename to .cfg or paste into systems.cfg'); }
+    catch(e){ toast(e?.code==='declined'?'Save cancelled':'Saving is not available here — use Copy'); } return; }
+  try{ const b=new Blob([buildCfg(cfgOpt)],{type:'text/plain'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='pneumatic_system_ex1.cfg'; document.body.appendChild(a); a.click(); a.remove(); toast('Download started (use Copy if nothing appears)'); }catch(e){ toast('Download blocked here — use Copy'); } }
+$('#bCopy').onclick=copyCfg; $('#bUndo').onclick=undo; $('#bRedo').onclick=redo;
+$('#bLayout').onclick=()=>{ mutate(autoLayout); fit(); renderCanvas(); };
+$('#bStream').onchange=()=>renderCanvas();
+$('#bNew').onclick=()=>{ mutate(()=>{ S=Object.assign(blank(),{seq:S.seq}); sel.clear(); }); statusText='New sheet'; view={x:40,y:40,k:1}; renderCanvas(); };
+function loadText(text,label){ const b=snap(); const {warn}=parseCfg(text); sel.clear(); commit(b); statusText=label; tab=warn.length?'checks':'inspect'; refresh('all'); fit(); renderCanvas();
+  if(warn.length){ issues=warn.map(m=>({lvl:'warn',ref:null,msg:'Import: '+m})).concat(issues); renderPanel(); renderBadge(); } toast(`Imported ${S.nodes.length} components, ${A.chains.filter(c=>!c.orphan).length} lines`); }
+$('#bExample').onchange=ev=>{ const v=ev.target.value; ev.target.value=''; if(!v) return; loadText(EXAMPLES[v],'Example: '+{small:'SDK small twin',large:'SDK large airliner',nopacks:'SDK no packs'}[v]); };
+const mI=$('#mImport');
+$('#bImport').onclick=()=>{ mI.hidden=false; $('#impText').focus(); };
+$('#impCancel').onclick=()=>{ mI.hidden=true; };
+mI.addEventListener('keydown',ev=>{ if(ev.key==='Escape') mI.hidden=true; });
+$('#impFile').onchange=ev=>{ const f=ev.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{ $('#impText').value=r.result; }; r.readAsText(f); };
+$('#impGo').onclick=()=>{ const t=$('#impText').value; if(!/(Engine|APU|Line|Area|Pack|Valve|Junction)\.\d+\s*=/i.test(t)){ toast('No pneumatic components found in that text'); return; } mI.hidden=true; loadText(t,'Imported cfg'); };
+window.addEventListener('resize',()=>renderCanvas());
+
+/* SDK examples, verbatim from "Pneumatic System Examples" */
+const EXAMPLES={
+small:`[PNEUMATIC_SYSTEM_EX1]
+Version = 1
+Engine.1 = Name:LeftEngine #Index:1 #BleedTemperaturesCurve:1 #Outputflow:0.2
+Engine.2 = Name:RightEngine #Index:2 #BleedTemperaturesCurve:1 #Outputflow:0.2
+Curve.1 = 0:30, 100:60
+RamAir.1 = Name:RamAir #Surface:0.1
+Outlet.1 = Name:WindshieldDeice #Type:WindshieldDeice
+Area.1 = Name:Cockpit #Volume:10 #AmbientBleedStaticFlow:0.02
+Valve.1 = Name:LeftEngineHotAirValve #Circuit:1
+Valve.2 = Name:RightEngineHotAirValve #Circuit:2
+Valve.3 = Name:RamAirValve #Circuit:3
+Line.1 = Name:LeftEngineToWindShieldDeice #Source:LeftEngine #Destination:WindshieldDeice #Valves:LeftEngineHotAirValve #WearAndTearCollision:GlobalDamage
+Line.2 = Name:RightEngineToCockpit #Source:RightEngine #Destination:Cockpit #Valves:RightEngineHotAirValve
+Line.3 = Name:RamAirToCockpit #Source:RamAir #Destination:Cockpit #Valves:RamAirValve`,
+large:`[PNEUMATIC_SYSTEM_EX1]
+Version = 1
+AreasMinTemperature = 18.0
+AreasMaxTemperature = 30.0
+MaxDifferencialPressure = 8.9
+AreasMaxTemperatureInput = 70.0
+APU.1 = Name:APU #BleedTemperaturesCurve:1 #OutputFlow:3.0
+RamAir.1 = Name:RamAir #Surface:0.05
+Engine.1 = Name:LeftEngine #Index:1 #BleedTemperaturesCurve:2 #OutputFlow:3.0
+Engine.2 = Name:RightEngine #Index:2 #BleedTemperaturesCurve:2 #OutputFlow:3.0
+Curve.1 = 0:200, 100:220
+Curve.2 = 0:200, 100:250
+Pack.1 = Name:LeftPack #Circuit:1 #DefaultTemperatureOutput:24 #PackFlowLow:0.8 #PackFlowHigh:1.2 #MinTemperatureOutput:8 #MaxTemperatureOutput:50 #TypicalFlow:3.0
+Pack.2 = Name:RightPack #Circuit:2 #DefaultTemperatureOutput:18 #PackFlowLow:0.8 #PackFlowHigh:1.2 #MinTemperatureOutput:8 #MaxTemperatureOutput:50 #TypicalFlow:3.0
+MixerUnit.1 = Name:MixerUnit
+Area.1 = Name:Cockpit #Volume:13 #AmbientBleedStaticFlow:0.02
+Area.2 = Name:FrontCabin #Volume:250 #Bleed:1, 0.2:3, 0.5 #AmbientBleedStaticFlow:0.02
+Area.3 = Name:BackCabin #Volume:250 #AmbientBleedStaticFlow:0.02
+Outlet.1 = Name:WingsDeice #Type:WingDeice
+Valve.1 = Name:OutflowValve #Circuit:1 #Type:Outflow #OpeningTime:3.0
+Valve.2 = Name:CrossbleedValve #Circuit:2 #Type:Crossbleed #OpeningTime:3.0
+Valve.3 = Name:HotAirValve #Circuit:3 #Type:HotAir
+Valve.4 = Name:CockpitHotAirValve #Circuit:4 #ManagedArea:Cockpit
+Valve.5 = Name:FrontCabinHotAirValve #Circuit:5 #ManagedArea:FrontCabin
+Valve.6 = Name:BackCabinHotAirValve #Circuit:6 #ManagedArea:BackCabin
+Valve.7 = Name:RamAirValve
+Junction.1 = Name:LeftJunction #InputOnlyLines:APUToLeftJunction #OutputOnlyLines:LeftJunctionToEnginesHotAirJunction, LeftJunctionToLeftPack
+Junction.2 = Name:RightJunction #OutputOnlyLines:RightJunctionToEnginesHotAirJunction, RightJunctionToRightPack
+Junction.3 = Name:EnginesHotAirJunction #InputOnlyLines:RightJunctionToEnginesHotAirJunction, LeftJunctionToEnginesHotAirJunction #OutputOnlyLines:EnginesHotAirJunctionToAreasHotAirJunction
+Junction.4 = Name:AreasHotAirJunction #InputOnlyLines:EnginesHotAirJunctionToAreasHotAirJunction #OutputOnlyLines:AreasHotAirJunctionToCockpitJunction, AreasHotAirJunctionToFrontCabinJunction, AreasHotAirJunctionToBackCabinJunction
+Junction.5 = Name:CockpitJunction #InputOnlyLines:MixerUnitToCockpitJunction, AreasHotAirJunctionToCockpitJunction #OutputOnlyLines:CockpitJunctionToCockpit
+Junction.6 = Name:FrontCabinJunction #InputOnlyLines:MixerUnitToFrontCabinJunction, AreasHotAirJunctionToFrontCabinJunction #OutputOnlyLines:FrontCabinJunctionToFrontCabin
+Junction.7 = Name:BackCabinJunction #InputOnlyLines:MixerUnitToBackCabinJunction, AreasHotAirJunctionToBackCabinJunction #OutputOnlyLines:BackCabinJunctionToBackCabin
+Junction.8 = Name:OutflowJunction #InputOnlyLines:CockpitAreaToOutflowJunction, FrontCabinAreaToOutflowJunction, BackCabinToOutflowJunction #OutputOnlyLines:OutflowJunctionToOutflowValve
+Line.1 = Name:APUToLeftJunction #Source:APU #Destination:LeftJunction
+Line.2 = Name:LeftEngineToLeftJunction #Source:LeftEngine #Destination:LeftJunction
+Line.3 = Name:RightEngineToRightJunction #Source:RightEngine #Destination:RightJunction
+Line.4 = Name:LeftJunctionToRightJunction #Source:LeftJunction #Destination:RightJunction #Valves:CrossbleedValve
+Line.5 = Name:LeftJunctionToEnginesHotAirJunction #Source:LeftJunction #Destination:EnginesHotAirJunction
+Line.6 = Name:LeftJunctionToLeftPack #Source:LeftJunction #Destination:LeftPack
+Line.7 = Name:RightJunctionToEnginesHotAirJunction #Source:RightJunction #Destination:EnginesHotAirJunction
+Line.8 = Name:RightJunctionToRightPack #Source:RightJunction #Destination:RightPack
+Line.9 = Name:EnginesHotAirJunctionToAreasHotAirJunction #Source:EnginesHotAirJunction #Destination:AreasHotAirJunction #Valves:HotAirValve
+Line.10 = Name:LeftPackToMixerUnit #Source:LeftPack #Destination:MixerUnit
+Line.11 = Name:RightPackToMixerUnit #Source:RightPack #Destination:MixerUnit
+Line.12 = Name:MixerUnitToCockpitJunction #Source:MixerUnit #Destination:CockpitJunction
+Line.13 = Name:MixerUnitToFrontCabinJunction #Source:MixerUnit #Destination:FrontCabinJunction
+Line.14 = Name:MixerUnitToBackCabinJunction #Source:MixerUnit #Destination:BackCabinJunction
+Line.15 = Name:AreasHotAirJunctionToCockpitJunction #Source:AreasHotAirJunction #Destination:CockpitJunction #Valves:CockpitHotAirValve
+Line.16 = Name:AreasHotAirJunctionToFrontCabinJunction #Source:AreasHotAirJunction #Destination:FrontCabinJunction #Valves:FrontCabinHotAirValve
+Line.17 = Name:AreasHotAirJunctionToBackCabinJunction #Source:AreasHotAirJunction #Destination:BackCabinJunction #Valves:BackCabinHotAirValve
+Line.18 = Name:CockpitJunctionToCockpit #Source:CockpitJunction #Destination:Cockpit
+Line.19 = Name:FrontCabinJunctionToFrontCabin #Source:FrontCabinJunction #Destination:FrontCabin
+Line.20 = Name:BackCabinJunctionToBackCabin #Source:BackCabinJunction #Destination:BackCabin
+Line.21 = Name:CockpitToMixerUnit #Source:Cockpit #Destination:MixerUnit
+Line.22 = Name:FrontCabinToMixerUnit #Source:FrontCabin #Destination:MixerUnit
+Line.23 = Name:BackCabinToMixerUnit #Source:BackCabin #Destination:MixerUnit
+Line.24 = Name:LeftJunctionToWingsDeice #Source:LeftJunction #Destination:WingsDeice
+Line.25 = Name:CockpitAreaToOutflowJunction #Source:Cockpit #Destination:OutflowJunction
+Line.26 = Name:FrontCabinAreaToOutflowJunction #Source:FrontCabin #Destination:OutflowJunction
+Line.27 = Name:BackCabinToOutflowJunction #Source:BackCabin #Destination:OutflowJunction
+Line.28 = Name:OutflowJunctionToOutflowValve #Source:OutflowJunction #Destination:OutflowValve
+Line.29 = Name:RamAirToCockpit #Source:RamAir #Destination:Cockpit #Valves:RamAirValve`,
+nopacks:`Version = Latest
+Curve.1 = 0:150, 100:200
+RamAir.1 = Name:RamAir #Surface:0.05
+Engine.1 = Name:Engine #BleedTemperaturesCurve:1 #OutputFlow:1.0
+Valve.1 = Name:HeatingValve #Circuit:1 #ManagedArea:Cabin ; Automatic Valve managing Heating
+Valve.2 = Name:ColdAirValve #Circuit:2          ; Manual valve to add cold air
+Valve.3 = Name:OutflowValve #Circuit:3 #Type:Outflow
+Junction.1 = Name:CabinJunction
+Area.1 = Name:Cabin #Volume:15
+Line.1 = Name:EngineToJunction #Source:Engine #Destination:CabinJunction #Valves:HeatingValve
+Line.2 = Name:RamAirToJunction #Source:RamAir #Destination:CabinJunction #Valves:ColdAirValve
+Line.3 = Name:JunctionToCabin #Source:CabinJunction #Destination:Cabin
+Line.4 = Name:CabinToOutflow #Source:Cabin #Destination:OutflowValve`};
+
+/* boot */
+S=blank();
+let saved=null; try{ saved=localStorage.getItem('bleedline.v1'); }catch(e){}
+if(saved){ try{ restore(saved); statusText='Restored your last sheet'; }catch(e){ saved=null; } }
+if(!saved){ parseCfg(EXAMPLES.large); statusText='Example: SDK large airliner'; }
+refresh('all'); requestAnimationFrame(()=>{ fit(); renderCanvas(); });
+</script>
